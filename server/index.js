@@ -35,7 +35,8 @@ var Engine = require('../src/safedraft-engine');
 var { createStripeAdapter } = require('./stripe-adapter');
 
 var PORT = Number(process.env.PORT || 4173);
-var DATA_DIR = path.join(ROOT_DIR, 'data');
+var IS_VERCEL = Boolean(process.env.VERCEL);
+var DATA_DIR = IS_VERCEL ? path.join('/tmp', 'billguard-data') : path.join(ROOT_DIR, 'data');
 var DATA_FILE = path.join(DATA_DIR, 'billguard-db.json');
 var stripe = createStripeAdapter();
 var sseClients = [];
@@ -105,6 +106,16 @@ function sendJson(res, statusCode, payload) {
 }
 
 function readJsonBody(req) {
+  if (req.body !== undefined && req.body !== null && !Buffer.isBuffer(req.body)) {
+    if (typeof req.body === 'object') return Promise.resolve(req.body);
+    if (typeof req.body === 'string') {
+      try {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      } catch (err) {
+        return Promise.reject(new Error('Invalid JSON payload'));
+      }
+    }
+  }
   return new Promise(function (resolve, reject) {
     var chunks = [];
     req.on('data', function (chunk) { chunks.push(chunk); });
@@ -282,7 +293,12 @@ async function handleApi(req, res) {
       'Cache-Control': 'no-cache',
       'Connection': 'keep-alive'
     });
-    res.write('event: state\ndata: ' + JSON.stringify({ reason: 'connected', state: state }) + '\n\n');
+    var initEvent = (IS_VERCEL ? 'retry: 4000\n' : '') + 'event: state\ndata: ' + JSON.stringify({ reason: 'connected', state: state }) + '\n\n';
+    if (IS_VERCEL) {
+      res.end(initEvent);
+      return;
+    }
+    res.write(initEvent);
     sseClients.push(res);
     var hb = setInterval(function () {
       try { res.write(': keepalive\n\n'); } catch (e) {}
@@ -485,7 +501,15 @@ var server = http.createServer(function (req, res) {
   serveStatic(req.url, res);
 });
 
-server.listen(PORT, function () {
-  console.log('SafeDraft Pre-Bill Guard server listening on http://localhost:' + PORT);
-  console.log('Stripe Sandbox mode: ' + (stripe.isLive() ? 'LIVE (sk_test_...)' : 'Local Simulator'));
-});
+if (require.main === module) {
+  server.listen(PORT, function () {
+    console.log('SafeDraft Pre-Bill Guard server listening on http://localhost:' + PORT);
+    console.log('Stripe Sandbox mode: ' + (stripe.isLive() ? 'LIVE (sk_test_...)' : 'Local Simulator'));
+  });
+}
+
+module.exports = {
+  handleApi: handleApi,
+  serveStatic: serveStatic,
+  server: server
+};

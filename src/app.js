@@ -5,7 +5,7 @@
   var STORAGE_KEY = 'safedraft_state_v1';
 
   var state = loadInitialState();
-  var activeApiFilter = 'ALL'; y
+  var activeApiFilter = 'ALL';
   var backendAvailable = false;
   var pendingModalAction = null;
 

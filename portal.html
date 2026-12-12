@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bill-Guard Portal — Customer &amp; Company Billing, Pre-Billing &amp; Data</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/billguard-favicon.png?v=3" />
+  <link rel="shortcut icon" href="/favicon.ico?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050706;
+      --surface: rgba(15, 20, 18, 0.78);
+      --surface-dark: rgba(5, 7, 6, 0.8);
+      --white: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --lime: #a3e635;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.42);
+      --border: rgba(163, 230, 53, 0.2);
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      background-image: radial-gradient(ellipse 75% 40% at 60% -5%, rgba(163, 230, 53, 0.12), transparent 70%);
+      color: var(--white);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+    }
+
+    .mono { font-family: "JetBrains Mono", monospace; font-variant-numeric: tabular-nums; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    h1, h2, h3 { font-family: "Plus Jakarta Sans", sans-serif; margin: 0; letter-spacing: -0.02em; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(5, 7, 6, 0.88);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--white);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid rgba(163, 230, 53, 0.45);
+      box-shadow: 0 0 18px rgba(163, 230, 53, 0.25);
+    }
+
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-name { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 17px; }
+
+    .role-badge {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(163, 230, 53, 0.14);
+      color: var(--lime);
+      border: 1px solid rgba(163, 230, 53, 0.35);
+    }
+
+    .role-badge.company {
+      background: var(--amber-soft);
+      color: #fcd34d;
+      border-color: var(--amber-border);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-chip {
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .user-chip strong { color: var(--white); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.18s var(--ease-spring), background 0.16s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-sm { padding: 6px 11px; font-size: 12px; }
+    .btn-lime { background: var(--lime); color: #050706; }
+    .btn-lime:hover:not(:disabled) { background: #bef264; }
+    .btn-amber { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber-border); }
+    .btn-dark { background: rgba(255, 255, 255, 0.05); color: var(--white); border: 1px solid var(--border-subtle); }
+    .btn-dark:hover:not(:disabled) { border-color: rgba(163, 230, 53, 0.4); }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Portal Tabs */
+    .portal-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 12px;
+    }
+
+    .portal-tab {
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 20, 18, 0.72);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .portal-tab:hover { color: var(--white); border-color: var(--border); }
+    .portal-tab.active { background: var(--lime); color: #050706; border-color: var(--lime); }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+    }
+
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 26px; font-weight: 800; color: var(--white); }
+    .kpi-val.lime { color: var(--lime); }
+    .kpi-val.amber { color: #fbbf24; }
+    .kpi-sub { font-size: 11.5px; color: var(--dim); margin-top: 4px; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .eyebrow {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--lime);
+      letter-spacing: 0.08em;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .account-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .account-pill {
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-dark);
+      color: var(--muted);
+      border-radius: 10px;
+      padding: 8px 13px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .account-pill.active {
+      border-color: var(--lime);
+      color: var(--lime);
+      background: rgba(163, 230, 53, 0.1);
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .pill-locked { background: var(--amber-soft); color: #fcd34d; border: 1px solid var(--amber-border); }
+    .pill-ready { background: rgba(163, 230, 53, 0.14); color: var(--lime); border: 1px solid rgba(163, 230, 53, 0.35); }
+    .pill-paid { background: var(--lime); color: #050706; }
+
+    .bar-row { margin-bottom: 14px; }
+    .bar-top { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; }
+    .bar-track { height: 11px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+    .bar-green { height: 100%; background: linear-gradient(90deg, #16a34a, #a3e635); transition: width 0.35s ease; }
+    .bar-amber { height: 100%; background: linear-gradient(90deg, #d97706, #fbbf24); transition: width 0.35s ease; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      text-align: left;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--dim);
+      padding: 0 10px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-transform: uppercase;
+    }
+    td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13px;
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    .align-right { text-align: right; }
+
+    .field-input {
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+      background: var(--surface-dark);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .field-input:focus { outline: none; border-color: var(--lime); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      align-items: end;
+    }
+
+    .hidden { display: none !important; }
+
+    .toast-box {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+    }
+
+    .toast {
+      background: rgba(15, 20, 18, 0.96);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--lime);
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.6);
+    }
+    .toast.warn { border-color: var(--amber-border); border-left-color: var(--amber); }
+
+    @media (max-width: 980px) {
+      .kpi-grid, .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .split-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .kpi-grid, .form-grid { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .topbar, .portal-tabs, #accountBarCard, .btn, .toast-box, #sideActionPanel, #addTxnForm, #addCustomerForm {
+        display: none !important;
+      }
+      body { background: #ffffff; color: #000000; }
+      .card { background: #ffffff; color: #000000; border: 1px solid #cbd5e1; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+      <a href="index.html" class="brand">
+        <span class="brand-icon"><img src="assets/billguard-logo.jpg" alt="Bill-Guard" /></span>
+        <span class="brand-name">Bill-Guard</span>
+      </a>
+      <span id="roleBadge" class="role-badge">CUSTOMER PORTAL</span>
+      <span id="liveSyncBadge" class="role-badge" style="font-size:10px;">● REAL-TIME SYNC</span>
+    </div>
+
+    <div class="topbar-right">
+      <div id="userChip" class="user-chip">Loading session...</div>
+      <button id="switchRoleBtn" type="button" class="btn btn-dark btn-sm">Switch Role</button>
+      <a href="index.html" class="btn btn-dark btn-sm">Overview Site</a>
+      <button id="logoutBtn" type="button" class="btn btn-amber btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section id="portalKpis" class="kpi-grid"></section>
+
+    <!-- Navigation Tabs -->
+    <div class="portal-tabs" role="tablist">
+      <button type="button" class="portal-tab active" data-tab="prebilling">Pre-Billing Guard</button>
+      <button type="button" class="portal-tab" data-tab="billing">Billing &amp; Invoices</button>
+      <button type="button" class="portal-tab" data-tab="transactions">Transactions &amp; Bills</button>
+      <button type="button" class="portal-tab" data-tab="profile">Company &amp; Consumer Info</button>
+      <button type="button" class="portal-tab" data-tab="data">Usage Data &amp; Logs</button>
+      <button type="button" id="companyCustomersTab" class="portal-tab hidden" data-tab="customers">Company Customers &amp; Rules</button>
+    </div>
+
+    <!-- Account Selector Bar (Company sees all; Customer sees own) -->
+    <section id="accountBarCard" class="card">
+      <div class="section-head" style="margin-bottom:10px;">
+        <div>
+          <span class="eyebrow">ACTIVE WORKSPACE ACCOUNT</span>
+          <h2 id="accountBarTitle" style="font-size:16px;">Select Customer Account</h2>
+        </div>
+        <button id="resetPortalBtn" type="button" class="btn btn-dark btn-sm">Reset Demo Data</button>
+      </div>
+      <div id="accountPills" class="account-pills"></div>
+    </section>
+
+    <!-- TAB 1: PRE-BILLING GUARD -->
+    <section id="tab-prebilling" class="tab-panel">
+      <div class="split-grid">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">PRE-BILLING DRAFT GATE</span>
+              <h2 id="prebillTitle" style="font-size:18px;">Draft Invoice Breakdown</h2>
+            </div>
+            <span id="prebillStatus" class="status-pill pill-locked">LOCKED</span>
+          </div>
+
+          <div id="prebillBars"></div>
+
+          <div style="border-top:1px solid var(--border-subtle);padding-top:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+            <div>
+              <div style="font-size:12px;color:var(--muted);">Net Payable After Pre-Bill Credits</div>
+              <div id="prebillNetVal" class="mono" style="font-size:24px;font-weight:800;color:var(--lime);">$0.00</div>
+            </div>
+            <button id="prebillSettleBtn" type="button" class="btn btn-lime">Finalize &amp; Pay</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow" id="sideActionEyebrow">CONTROLS</span>
+              <h2 id="sideActionTitle" style="font-size:17px;">Pre-Billing Actions</h2>
+            </div>
+          </div>
+          <div id="sideActionPanel" style="display:flex;flex-direction:column;gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">LINE-ITEM AUDIT</span>
+            <h2 style="font-size:17px;">Metered Usage Lines &amp; Holds</h2>
+          </div>
+        </div>
+        <div id="prebillLinesWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BILLING & INVOICES -->
+    <section id="tab-billing" class="tab-panel hidden">
+      <div class="split-grid">
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">BILLING &amp; SETTLEMENT LEDGER</span>
+              <h2 style="font-size:18px;">Invoices &amp; Payment Cards</h2>
+            </div>
+            <button id="exportBillingJsonBtn" type="button" class="btn btn-lime btn-sm">Export Billing JSON</button>
+          </div>
+          <div id="billingInvoicesWrap" class="table-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div>
+              <span class="eyebrow">PRE-PAYMENT DEDUCTIONS</span>
+              <h2 style="font-size:17px;">Credit Notes Issued</h2>
+            </div>
+          </div>
+          <div id="billingCreditsWrap" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSACTIONS & BILLS -->
+    <section id="tab-transactions" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ADD TRANSACTION BILL</span>
+            <h2 style="font-size:18px;">Record New Transaction / Service Bill</h2>
+          </div>
+        </div>
+        <form id="addTxnForm" class="form-grid">
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Description / Bill Item</label>
+            <input id="txDescInput" class="field-input" style="width:100%" type="text" required placeholder="e.g. Enterprise API Add-On Usage" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Amount (USD)</label>
+            <input id="txAmountInput" class="field-input" style="width:100%" type="number" step="0.01" min="1" required value="125.00" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Bill Type</label>
+            <select id="txKindInput" class="field-input" style="width:100%">
+              <option value="INVOICE_SETTLEMENT">Settled Transaction Bill</option>
+              <option value="GUARDRAIL_BLOCK">Pre-Bill Hold / Review</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-lime">Add Transaction Bill</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">TRANSACTION LEDGER</span>
+            <h2 style="font-size:18px;">All Transactions &amp; Payment Bills</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="txSearchInput" class="field-input" type="text" placeholder="Filter by txn ID, customer, status..." />
+            <button id="exportTxnCsvBtn" type="button" class="btn btn-lime btn-sm">Export Bills (.csv)</button>
+          </div>
+        </div>
+        <div id="transactionsTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COMPANY & CONSUMER PERSONAL INFO -->
+    <section id="tab-profile" class="tab-panel hidden">
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">TARGET COMPANY &amp; CONSUMER DATA</span>
+            <h2 id="profileCardHeading" style="font-size:18px;">Company &amp; Personal Billing Profile</h2>
+          </div>
+          <span id="profileIdTag" class="mono" style="font-size:12px;color:var(--lime);"></span>
+        </div>
+        <form id="profileEditForm" class="form-grid" style="grid-template-columns:repeat(3,1fr);">
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Target Company Name</label>
+            <input id="profCompanyName" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Target Consumer Segment</label>
+            <input id="profTargetConsumer" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Industry</label>
+            <input id="profIndustry" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Personal Contact Name</label>
+            <input id="profContactName" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Role / Title</label>
+            <input id="profContactTitle" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Billing Email</label>
+            <input id="profEmail" class="field-input" style="width:100%" type="email" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Phone Number</label>
+            <input id="profPhone" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Tax / GST / VAT ID</label>
+            <input id="profTaxId" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Monthly Spend Cap ($ USD)</label>
+            <input id="profBudget" class="field-input" style="width:100%" type="number" min="50" required />
+          </div>
+          <div style="grid-column:span 2;">
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Company Billing Address</label>
+            <input id="profAddress" class="field-input" style="width:100%" type="text" required />
+          </div>
+          <button type="submit" class="btn btn-lime">Save Company &amp; Consumer Info</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- TAB 5: USAGE DATA & LOGS -->
+    <section id="tab-data" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">DEVELOPER API INTEGRATION</span>
+            <h2 style="font-size:17px;">Live Metering Endpoint Tester (POST /api/events)</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="devApiCallsInput" class="field-input mono" style="width:140px;" type="number" min="1000" step="10000" value="250000" />
+            <button id="devSendApiBtn" type="button" class="btn btn-lime btn-sm">Send Live Meter Event</button>
+          </div>
+        </div>
+        <div class="mono" style="font-size:11.5px;color:var(--muted);background:var(--surface-dark);padding:10px 12px;border-radius:10px;border:1px solid var(--border-subtle);overflow-x:auto;margin-bottom:12px;">
+          curl -X POST http://localhost:4173/api/events -H "Content-Type: application/json" -d '{"accountId":"cus_acme_uk","profile":"infinite_retry","calls":250000}'
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--border-subtle);">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-amber btn-sm" data-wh="billing.meter.alert">Webhook: billing.meter.alert</button>
+            <button type="button" class="btn btn-dark btn-sm" data-wh="credit_note.created">Webhook: credit_note.created</button>
+            <button type="button" class="btn btn-lime btn-sm" data-wh="invoice.payment_succeeded">Webhook: invoice.payment_succeeded</button>
+          </div>
+          <span id="lastWebhookBadge" class="mono" style="font-size:11.5px;color:var(--lime);">Webhook listener active: POST /api/stripe/webhook</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">USAGE DATA &amp; TELEMETRY</span>
+            <h2 style="font-size:18px;">Metered Events &amp; Stripe API Audit Data</h2>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <input id="dataSearchInput" class="field-input" type="text" placeholder="Filter by endpoint, status, customer..." />
+            <button id="exportCsvBtn" type="button" class="btn btn-lime btn-sm">Export Data (.csv)</button>
+          </div>
+        </div>
+        <div id="dataTableWrap" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: COMPANY CUSTOMERS & RULES -->
+    <section id="tab-customers" class="tab-panel hidden">
+      <div class="card" style="margin-bottom:18px;">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">COMPANY OPERATIONS</span>
+            <h2 style="font-size:18px;">Onboard New B2B Customer</h2>
+          </div>
+        </div>
+        <form id="addCustomerForm" class="form-grid">
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Target Company Name</label>
+            <input id="newCustName" class="field-input" style="width:100%" type="text" required placeholder="e.g. Horizon Robotics Inc" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Region / Currency</label>
+            <input id="newCustCountry" class="field-input" style="width:100%" type="text" required value="United States (USD)" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Contact Person</label>
+            <input id="newCustContact" class="field-input" style="width:100%" type="text" required placeholder="e.g. Liam Vance" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Consumer Email</label>
+            <input id="newCustEmail" class="field-input" style="width:100%" type="email" required placeholder="billing@company.com" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Phone</label>
+            <input id="newCustPhone" class="field-input" style="width:100%" type="text" value="+1 415 555 0182" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Tax / VAT / EIN ID</label>
+            <input id="newCustTaxId" class="field-input" style="width:100%" type="text" value="US-EIN-94-3829104" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Target Consumer Type</label>
+            <input id="newCustTarget" class="field-input" style="width:100%" type="text" value="B2B Enterprise Consumer" />
+          </div>
+          <div>
+            <label style="display:block;font-size:11.5px;color:var(--muted);margin-bottom:4px;">Expected Baseline Calls</label>
+            <input id="newCustCalls" class="field-input" style="width:100%" type="number" min="10000" step="10000" required value="150000" />
+          </div>
+          <button type="submit" class="btn btn-lime" style="grid-column:1 / -1;">Onboard Company &amp; Consumer Account</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">ALL B2B ACCOUNTS</span>
+            <h2 style="font-size:18px;">Global Customer Billing Directory</h2>
+          </div>
+        </div>
+        <div id="customersDirWrap" class="table-wrap"></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastBox" class="toast-box" aria-live="polite"></div>
+
+  <script src="src/safedraft-engine.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      var Engine = window.SafeDraftEngine;
+      var SESSION_KEY = 'billguard_session';
+      var STATE_KEY = 'safedraft_state_v1';
+
+      function getSession() {
+        try {
+          var raw = window.localStorage.getItem(SESSION_KEY);
+          if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
+      }
+
+      var session = getSession();
+      if (!session) {
+        window.location.replace('login.html');
+        return;
+      }
+
+      var state = loadLocalState();
+      var backendLive = false;
+      var activeTab = 'prebilling';
+
+      if (session.role === 'customer' && session.accountId) {
+        state.activeAccountId = session.accountId;
+      }
+
+      function hydrateState(candidate) {
+        var fresh = Engine.createInitialState();
+        if (!candidate || !Array.isArray(candidate.accounts) || !candidate.accounts.length) return fresh;
+        if (!Array.isArray(candidate.transactions)) candidate.transactions = fresh.transactions;
+        candidate.accounts.forEach(function (acc, idx) {
+          if (!acc.profile) {
+            var defAcc = fresh.accounts[idx] || fresh.accounts[0];
+            acc.profile = Object.assign({}, defAcc.profile, {
+              contactName: acc.name + ' Contact',
+              email: 'billing@' + acc.name.toLowerCase().replace(/[^a-z0-9]/g, '') + '.com'
+            });
+          }
+        });
+        return candidate;
+      }
+
+      function loadLocalState() {
+        try {
+          var raw = window.localStorage.getItem(STATE_KEY);
+          if (raw) {
+            return hydrateState(JSON.parse(raw));
+          }
+        } catch (e) {}
+        return Engine.createInitialState();
+      }
+
+      var syncChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('billguard_sync') : null;
+
+      function saveLocalState(skipBroadcast) {
+        try { window.localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (!skipBroadcast && syncChannel) {
+          try { syncChannel.postMessage({ state: state }); } catch (e) {}
+        }
+      }
+
+      if (syncChannel) {
+        syncChannel.onmessage = function (ev) {
+          if (ev.data && ev.data.state && !backendLive) {
+            var keep = state.activeAccountId;
+            state = hydrateState(ev.data.state);
+            state.activeAccountId = session.role === 'customer' && session.accountId ? session.accountId : keep;
+            saveLocalState(true);
+            render();
+          }
+        };
+      }
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function toast(msg, warn) {
+        var box = document.getElementById('toastBox');
+        var el = document.createElement('div');
+        el.className = 'toast' + (warn ? ' warn' : '');
+        el.textContent = msg;
+        box.appendChild(el);
+        window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 3800);
+      }
+
+      function syncBackend() {
+        if (window.location.protocol === 'file:' || typeof window.fetch !== 'function') {
+          var badgeOff = document.getElementById('liveSyncBadge');
+          if (badgeOff) badgeOff.textContent = '● TAB SYNC ACTIVE';
+          return;
+        }
+        window.fetch('/api/state')
+          .then(function (r) { if (!r.ok) throw new Error('offline'); return r.json(); })
+          .then(function (srv) {
+            if (srv && Array.isArray(srv.accounts)) {
+              backendLive = true;
+              var prevActive = state.activeAccountId;
+              state = hydrateState(srv);
+              if (session.role === 'customer' && session.accountId) {
+                state.activeAccountId = session.accountId;
+              } else if (prevActive) {
+                state.activeAccountId = prevActive;
+              }
+              render();
+              connectRealtimeStream();
+            }
+          })
+          .catch(function () { backendLive = false; });
+      }
+
+      function connectRealtimeStream() {
+        if (typeof window.EventSource !== 'function') return;
+        var es = new window.EventSource('/api/stream');
+        var badge = document.getElementById('liveSyncBadge');
+        es.addEventListener('state', function (ev) {
+          try {
+            var payload = JSON.parse(ev.data);
+            if (payload && payload.state && Array.isArray(payload.state.accounts)) {
+              var keep = state.activeAccountId;
+              state = hydrateState(payload.state);
+              state.activeAccountId = session.role === 'customer' && session.accountId ? session.accountId : keep;
+              saveLocalState(true);
+              render();
+              if (badge) badge.textContent = '● LIVE SSE CONNECTED';
+            }
+          } catch (e) {}
+        });
+        es.onerror = function () {
+          if (badge) badge.textContent = '● RECONNECTING...';
+        };
+      }
+
+      function apiPost(path, body, localFn) {
+        if (!backendLive) {
+          var res = localFn();
+          saveLocalState();
+          render();
+          return Promise.resolve(res);
+        }
+        return window.fetch(path, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body || {})
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (data) {
+            if (data && data.state) {
+              var keepAcc = state.activeAccountId;
+              state = data.state;
+              if (session.role === 'customer' && session.accountId) state.activeAccountId = session.accountId;
+              else state.activeAccountId = keepAcc;
+              saveLocalState();
+              render();
+            }
+            return data;
+          })
+          .catch(function () {
+            var res = localFn();
+            saveLocalState();
+            render();
+            return res;
+          });
+      }
+
+      function renderHeader() {
+        var isCompany = session.role === 'company';
+        var badge = document.getElementById('roleBadge');
+        badge.textContent = isCompany ? 'COMPANY FINANCE OPS' : 'CUSTOMER PORTAL';
+        badge.className = 'role-badge' + (isCompany ? ' company' : '');
+        document.getElementById('userChip').innerHTML =
+          'Namaste, <strong>' + esc(session.name) + '</strong> · ' + esc(session.company);
+        document.getElementById('companyCustomersTab').classList.toggle('hidden', !isCompany);
+        document.getElementById('switchRoleBtn').textContent = isCompany ? 'View as Customer' : 'View as Company';
+      }
+
+      function renderKpis() {
+        var isCompany = session.role === 'company';
+        var accounts = isCompany ? state.accounts : [Engine.getAccount(state, session.accountId)];
+        var grossTotal = 0, heldTotal = 0, netTotal = 0, lockedCount = 0;
+
+        accounts.forEach(function (acc) {
+          var s = Engine.computeInvoiceSummary(acc);
+          grossTotal += s.grossTotalUsd;
+          heldTotal += s.disputableUsd;
+          netTotal += s.netPayableUsd;
+          if (s.guardrailLocked) lockedCount++;
+        });
+
+        var cards = isCompany
+          ? [
+              { label: 'Total Portfolio Gross', val: Engine.formatUsd(grossTotal), cls: '', sub: accounts.length + ' active B2B accounts' },
+              { label: 'Disputable Spend Held', val: Engine.formatUsd(heldTotal), cls: 'amber', sub: lockedCount + ' invoice(s) guardrail-locked' },
+              { label: 'Verified Net Collectible', val: Engine.formatUsd(netTotal), cls: 'lime', sub: 'Protected against chargebacks' },
+              { label: 'API Meter Events Logged', val: String((state.apiLogs || []).length), cls: '', sub: 'Real-time Stripe audit trail' }
+            ]
+          : [
+              { label: 'Your Expected Baseline', val: Engine.formatUsd(Engine.computeInvoiceSummary(accounts[0]).baselineUsd), cls: 'lime', sub: 'Verified normal usage' },
+              { label: 'Flagged Spike Held', val: Engine.formatUsd(heldTotal), cls: 'amber', sub: 'Blocked from auto-charge' },
+              { label: 'Current Net Payable', val: Engine.formatUsd(netTotal), cls: '', sub: 'After pre-bill credit notes' },
+              { label: 'Guardrail Protection', val: lockedCount > 0 ? 'LOCKED' : 'CLEAR', cls: lockedCount > 0 ? 'amber' : 'lime', sub: 'Zero unapproved charges' }
+            ];
+
+        document.getElementById('portalKpis').innerHTML = cards.map(function (c) {
+          return '<div class="card"><div class="kpi-label">' + esc(c.label) + '</div>'
+            + '<div class="kpi-val tabular ' + c.cls + '">' + esc(c.val) + '</div>'
+            + '<div class="kpi-sub">' + esc(c.sub) + '</div></div>';
+        }).join('');
+      }
+
+      function renderAccountBar() {
+        var isCompany = session.role === 'company';
+        var active = Engine.getAccount(state, isCompany ? state.activeAccountId : session.accountId);
+        document.getElementById('accountBarTitle').textContent = isCompany
+          ? 'All Customer Accounts (' + state.accounts.length + ')'
+          : active.name + ' (' + active.country + ')';
+
+        var list = isCompany ? state.accounts : [active];
+        document.getElementById('accountPills').innerHTML = list.map(function (acc) {
+          var s = Engine.computeInvoiceSummary(acc);
+          var tag = s.isPaid ? 'PAID' : (s.guardrailLocked ? 'LOCKED' : 'READY');
+          return '<button type="button" class="account-pill' + (acc.id === active.id ? ' active' : '') + '" data-acc="' + esc(acc.id) + '">'
+            + esc(acc.name) + ' · ' + esc(acc.invoice.number) + ' (' + tag + ')</button>';
+        }).join('');
+      }
+
+      function renderPreBilling() {
+        var isCompany = session.role === 'company';
+        var acc = Engine.getAccount(state, isCompany ? state.activeAccountId : session.accountId);
+        var s = Engine.computeInvoiceSummary(acc);
+
+        document.getElementById('prebillTitle').textContent = acc.name + ' · ' + acc.invoice.number;
+        var st = document.getElementById('prebillStatus');
+        if (s.isPaid) { st.className = 'status-pill pill-paid'; st.textContent = 'SETTLED'; }
+        else if (s.guardrailLocked) { st.className = 'status-pill pill-locked'; st.textContent = 'LOCKED (' + s.unresolvedCount + ' HELD)'; }
+        else { st.className = 'status-pill pill-ready'; st.textContent = 'READY TO PAY'; }
+
+        var maxAmt = Math.max(s.baselineUsd, s.spikeGrossUsd, 1);
+        document.getElementById('prebillBars').innerHTML = ''
+          + '<div class="bar-row"><div class="bar-top"><span>Normal Baseline (' + s.baselineCalls.toLocaleString('en-US') + ' calls)</span><strong class="mono" style="color:var(--lime)">' + Engine.formatUsd(s.baselineUsd) + '</strong></div>'
+          + '<div class="bar-track"><div class="bar-green" style="width:' + Math.round((s.baselineUsd / maxAmt) * 100) + '%"></div></div></div>'
+          + '<div class="bar-row"><div class="bar-top"><span>Flagged Spike Activity (' + s.spikeCalls.toLocaleString('en-US') + ' calls)</span><strong class="mono" style="color:#fbbf24">' + Engine.formatUsd(s.spikeGrossUsd) + (s.disputableUsd > 0 ? ' · Held' : ' · Credited/Cleared') + '</strong></div>'
+          + '<div class="bar-track"><div class="bar-amber" style="width:' + Math.round((s.spikeGrossUsd / maxAmt) * 100) + '%"></div></div></div>';
+
+        document.getElementById('prebillNetVal').textContent = Engine.formatUsd(s.netPayableUsd);
+        var settleBtn = document.getElementById('prebillSettleBtn');
+        if (s.isPaid) {
+          settleBtn.disabled = true;
+          settleBtn.textContent = 'Settled (' + Engine.formatUsd(s.netPayableUsd) + ')';
+        } else if (s.guardrailLocked) {
+          settleBtn.disabled = false;
+          settleBtn.className = 'btn btn-amber';
+          settleBtn.textContent = 'Test Guardrail Block (409)';
+        } else {
+          settleBtn.disabled = false;
+          settleBtn.className = 'btn btn-lime';
+          settleBtn.textContent = 'Finalize & Collect ' + Engine.formatUsd(s.netPayableUsd);
+        }
+
+        // Role-specific side actions
+        var side = document.getElementById('sideActionPanel');
+        if (isCompany) {
+          document.getElementById('sideActionEyebrow').textContent = 'COMPANY FINANCE OPS';
+          document.getElementById('sideActionTitle').textContent = 'Spike Simulator & Credit Tools';
+          side.innerHTML = ''
+            + '<button type="button" class="btn btn-amber" data-sim="infinite_retry">Inject Infinite Retry Loop (+310k calls)</button>'
+            + '<button type="button" class="btn btn-amber" data-sim="runaway_script">Inject Runaway Cron Script (+195k calls)</button>'
+            + '<button type="button" class="btn btn-dark" data-sim="bot_surge">Inject Bot Traffic Surge (+240k calls)</button>'
+            + '<button type="button" class="btn btn-lime" data-sim="baseline">Record Normal Baseline (+30k calls)</button>';
+        } else {
+          document.getElementById('sideActionEyebrow').textContent = 'CUSTOMER CONTROLS';
+          document.getElementById('sideActionTitle').textContent = 'Pre-Billing Buyer Protection';
+          side.innerHTML = ''
+            + '<div style="font-size:13px;color:var(--muted);">Bill-Guard locks any spike above 1.8x baseline so your ' + esc(acc.testCard.brand) + ' •••• ' + esc(acc.testCard.last4) + ' is never charged without approval.</div>'
+            + '<button type="button" class="btn btn-amber" data-sim="infinite_retry">Simulate Overnight Spike Event</button>'
+            + '<button type="button" id="custRequestAllCreditsBtn" class="btn btn-lime">Waive Flagged Spikes (Demo Credit)</button>';
+        }
+
+        // Line items table
+        var rows = acc.invoice.lineItems.map(function (li) {
+          var netLine = Engine.roundCents(li.amountUsd - (li.creditAppliedUsd || 0));
+          var pillCls = (li.status === 'flagged' || li.status === 'questioned') ? 'pill-locked' : (li.status === 'credited' ? 'pill-paid' : 'pill-ready');
+          var actions = '';
+          if (!s.isPaid) {
+            if (li.status !== 'questioned' && li.status !== 'credited') {
+              actions += '<button type="button" class="btn btn-amber btn-sm" data-line-act="question" data-id="' + esc(li.id) + '">Hold</button> ';
+            }
+            if (li.status !== 'credited' && li.amountUsd > 0 && (isCompany || li.kind === 'spike')) {
+              actions += '<button type="button" class="btn btn-lime btn-sm" data-line-act="credit" data-id="' + esc(li.id) + '">Credit 100%</button> ';
+            }
+            if (li.status === 'flagged' || li.status === 'questioned') {
+              actions += '<button type="button" class="btn btn-dark btn-sm" data-line-act="approve" data-id="' + esc(li.id) + '">Approve</button>';
+            }
+          }
+          return '<tr>'
+            + '<td><strong>' + esc(li.title) + '</strong><div style="font-size:12px;color:var(--muted)"><span style="color:var(--lime);font-weight:600;">Charge driver:</span> ' + esc(li.reason) + '</div></td>'
+            + '<td class="mono align-right">' + li.calls.toLocaleString('en-US') + '</td>'
+            + '<td><span class="status-pill ' + pillCls + '">' + esc(li.status.toUpperCase()) + '</span></td>'
+            + '<td class="mono align-right">' + Engine.formatUsd(netLine) + '</td>'
+            + '<td class="align-right">' + actions + '</td>'
+            + '</tr>';
+        }).join('');
+
+        document.getElementById('prebillLinesWrap').innerHTML =
+          '<table><thead><tr><th>Line Item</th><th class="align-right">Calls</th><th>Status</th><th class="align-right">Net</th><th class="align-right">Actions</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      function renderBilling() {
+        var isCompany = session.role === 'company';
+        var list = isCompany ? state.accounts : [Engine.getAccount(state, session.accountId)];
+        var invRows = list.map(function (acc) {
+          var s = Engine.computeInvoiceSummary(acc);
+          var cls = s.isPaid ? 'pill-paid' : (s.guardrailLocked ? 'pill-locked' : 'pill-ready');
+          return '<tr>'
+            + '<td><strong>' + esc(acc.name) + '</strong><div class="mono" style="font-size:11px;color:var(--muted)">' + esc(acc.invoice.number) + '</div></td>'
+            + '<td>' + esc(acc.testCard.brand) + ' •••• ' + esc(acc.testCard.last4) + '</td>'
+            + '<td class="mono align-right">' + Engine.formatUsd(s.grossTotalUsd) + '</td>'
+            + '<td class="mono align-right" style="color:var(--lime)">-' + Engine.formatUsd(s.creditsUsd) + '</td>'
+            + '<td class="mono align-right"><strong>' + Engine.formatUsd(s.netPayableUsd) + '</strong></td>'
+            + '<td><span class="status-pill ' + cls + '">' + (s.isPaid ? 'PAID' : (s.guardrailLocked ? 'LOCKED' : 'READY')) + '</span></td>'
+            + '</tr>';
+        }).join('');
+        document.getElementById('billingInvoicesWrap').innerHTML =
+          '<table><thead><tr><th>Customer / Invoice</th><th>Card</th><th class="align-right">Gross</th><th class="align-right">Credits</th><th class="align-right">Net Due</th><th>Status</th></tr></thead><tbody>' + invRows + '</tbody></table>';
+
+        var active = Engine.getAccount(state, isCompany ? state.activeAccountId : session.accountId);
+        var credits = active.invoice.creditNotes || [];
+        document.getElementById('billingCreditsWrap').innerHTML = credits.length === 0
+          ? '<div style="font-size:13px;color:var(--muted);">No credit notes issued for ' + esc(active.name) + ' yet.</div>'
+          : credits.map(function (cn) {
+              return '<div style="padding:10px 12px;border-radius:10px;background:rgba(163,230,53,0.1);border:1px solid rgba(163,230,53,0.3);display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">'
+                + '<div><span class="mono" style="color:var(--lime)">' + esc(cn.id) + '</span> · ' + esc(cn.reason) + '</div>'
+                + '<strong class="mono" style="color:var(--lime)">-' + Engine.formatUsd(cn.amountUsd) + '</strong></div>';
+            }).join('');
+      }
+
+      function renderData() {
+        var q = (document.getElementById('dataSearchInput').value || '').trim().toLowerCase();
+        var logs = (state.apiLogs || []).filter(function (l) {
+          if (!q) return true;
+          return (l.capability + ' ' + l.path + ' ' + l.summary + ' ' + l.status).toLowerCase().indexOf(q) !== -1;
+        });
+
+        var rows = logs.map(function (l) {
+          var cls = l.status >= 400 ? 'pill-locked' : 'pill-ready';
+          return '<tr>'
+            + '<td class="mono" style="font-size:11.5px;color:var(--muted)">' + esc(l.timestamp.replace('T', ' ').slice(0, 19)) + 'Z</td>'
+            + '<td><span class="status-pill pill-ready">' + esc(l.capability) + '</span></td>'
+            + '<td class="mono" style="font-size:12px;">' + esc(l.method + ' ' + l.path) + '</td>'
+            + '<td><span class="status-pill ' + cls + '">HTTP ' + esc(l.status) + '</span></td>'
+            + '<td>' + esc(l.summary) + '</td>'
+            + '</tr>';
+        }).join('');
+
+        document.getElementById('dataTableWrap').innerHTML =
+          '<table><thead><tr><th>Timestamp</th><th>Stripe API</th><th>Endpoint</th><th>Status</th><th>Telemetry Summary</th></tr></thead><tbody>'
+          + (rows || '<tr><td colspan="5" style="color:var(--muted)">No matching telemetry rows.</td></tr>')
+          + '</tbody></table>';
+      }
+
+      function renderTransactions() {
+        var isCompany = session.role === 'company';
+        var acc = Engine.getAccount(state, isCompany ? state.activeAccountId : session.accountId);
+        var q = (document.getElementById('txSearchInput').value || '').trim().toLowerCase();
+        var txList = (state.transactions || []).filter(function (tx) {
+          if (!isCompany && tx.accountId !== acc.id) return false;
+          if (!q) return true;
+          return (tx.id + ' ' + tx.customerName + ' ' + tx.invoiceNumber + ' ' + tx.description + ' ' + tx.status).toLowerCase().indexOf(q) !== -1;
+        });
+
+        var rows = txList.map(function (tx) {
+          var cls = tx.status === 'SETTLED' || tx.status === 'CREDIT_APPLIED' ? 'pill-ready' : (tx.status === 'BLOCKED_409' || tx.status === 'HELD_FOR_REVIEW' ? 'pill-locked' : 'pill-paid');
+          return '<tr>'
+            + '<td class="mono" style="font-size:11.5px;">' + esc(tx.id) + '<div style="color:var(--dim);font-size:10.5px;">' + esc(tx.timestamp.replace('T', ' ').slice(0, 19)) + 'Z</div></td>'
+            + '<td><strong>' + esc(tx.customerName) + '</strong><div class="mono" style="font-size:11px;color:var(--muted)">' + esc(tx.invoiceNumber) + '</div></td>'
+            + '<td>' + esc(tx.description) + '<div style="font-size:11px;color:var(--dim)">' + esc(tx.paymentMethod) + '</div></td>'
+            + '<td class="mono align-right">' + Engine.formatUsd(tx.grossUsd) + '</td>'
+            + '<td class="mono align-right" style="color:var(--lime)">-' + Engine.formatUsd(tx.creditUsd) + '</td>'
+            + '<td class="mono align-right"><strong>' + Engine.formatUsd(tx.netUsd) + '</strong></td>'
+            + '<td><span class="status-pill ' + cls + '">' + esc(tx.status) + '</span></td>'
+            + '<td class="align-right"><button type="button" class="btn btn-dark btn-sm" data-dl-tx="' + esc(tx.id) + '">Bill Receipt</button></td>'
+            + '</tr>';
+        }).join('');
+
+        document.getElementById('transactionsTableWrap').innerHTML =
+          '<table><thead><tr><th>Txn ID / Time</th><th>Company / Invoice</th><th>Bill Description</th><th class="align-right">Gross</th><th class="align-right">Credit</th><th class="align-right">Net</th><th>Status</th><th class="align-right">Receipt</th></tr></thead><tbody>'
+          + (rows || '<tr><td colspan="8" style="color:var(--muted)">No matching transactions found.</td></tr>')
+          + '</tbody></table>';
+      }
+
+      function renderProfileTab() {
+        var isCompany = session.role === 'company';
+        var acc = Engine.getAccount(state, isCompany ? state.activeAccountId : session.accountId);
+        var p = acc.profile || {};
+        document.getElementById('profileCardHeading').textContent = acc.name + ' — Company & Personal Consumer Info';
+        document.getElementById('profileIdTag').textContent = acc.id + ' · ' + acc.country;
+        document.getElementById('profCompanyName').value = acc.name || '';
+        document.getElementById('profTargetConsumer').value = p.targetConsumer || '';
+        document.getElementById('profIndustry').value = p.industry || '';
+        document.getElementById('profContactName').value = p.contactName || '';
+        document.getElementById('profContactTitle').value = p.contactTitle || '';
+        document.getElementById('profEmail').value = p.email || '';
+        document.getElementById('profPhone').value = p.phone || '';
+        document.getElementById('profTaxId').value = p.taxId || '';
+        document.getElementById('profBudget').value = p.monthlyBudgetUsd || 500;
+        document.getElementById('profAddress').value = p.address || '';
+      }
+
+      function renderCustomersDir() {
+        var rows = state.accounts.map(function (acc) {
+          var s = Engine.computeInvoiceSummary(acc);
+          var p = acc.profile || {};
+          var cls = s.isPaid ? 'pill-paid' : (s.guardrailLocked ? 'pill-locked' : 'pill-ready');
+          return '<tr>'
+            + '<td><strong>' + esc(acc.name) + '</strong><div style="font-size:11.5px;color:var(--muted)">' + esc(acc.country) + ' · ' + esc(p.taxId || '') + '</div></td>'
+            + '<td><strong>' + esc(p.contactName || 'N/A') + '</strong><div style="font-size:11.5px;color:var(--muted)">' + esc(p.email || '') + ' · ' + esc(p.phone || '') + '</div><div style="font-size:11px;color:var(--lime)">' + esc(p.targetConsumer || '') + '</div></td>'
+            + '<td class="mono">' + esc(acc.invoice.number) + '</td>'
+            + '<td class="mono align-right">' + Engine.formatUsd(s.netPayableUsd) + '</td>'
+            + '<td><span class="status-pill ' + cls + '">' + (s.isPaid ? 'PAID' : (s.guardrailLocked ? 'LOCKED' : 'READY')) + '</span></td>'
+            + '<td class="align-right"><button type="button" class="btn btn-dark btn-sm" data-inspect-acc="' + esc(acc.id) + '">Inspect</button></td>'
+            + '</tr>';
+        }).join('');
+
+        document.getElementById('customersDirWrap').innerHTML =
+          '<table><thead><tr><th>Target Company</th><th>Personal Consumer Info</th><th>Invoice</th><th class="align-right">Net Due</th><th>Status</th><th class="align-right">Action</th></tr></thead><tbody>' + rows + '</tbody></table>';
+      }
+
+      function render() {
+        renderHeader();
+        renderKpis();
+        renderAccountBar();
+        renderPreBilling();
+        renderBilling();
+        renderTransactions();
+        renderProfileTab();
+        renderData();
+        if (session.role === 'company') renderCustomersDir();
+      }
+
+      // Bindings
+      document.querySelectorAll('.portal-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeTab = tab.getAttribute('data-tab');
+          document.querySelectorAll('.portal-tab').forEach(function (t) { t.classList.toggle('active', t === tab); });
+          document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.add('hidden'); });
+          document.getElementById('tab-' + activeTab).classList.remove('hidden');
+        });
+      });
+
+      document.getElementById('accountPills').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-acc]');
+        if (!btn) return;
+        state.activeAccountId = btn.getAttribute('data-acc');
+        saveLocalState();
+        render();
+      });
+
+      document.getElementById('tab-prebilling').addEventListener('click', function (e) {
+        var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+        var simBtn = e.target.closest('[data-sim]');
+        if (simBtn) {
+          var profile = simBtn.getAttribute('data-sim');
+          apiPost('/api/events', { accountId: acc.id, profile: profile }, function () {
+            return Engine.recordUsageEvent(state, acc.id, profile);
+          }).then(function (res) {
+            if (res && !res.ok) toast(res.error, true);
+            else toast('Recorded ' + Engine.SPIKE_PROFILES[profile].label + ' for ' + acc.name);
+          });
+          return;
+        }
+
+        if (e.target.id === 'custRequestAllCreditsBtn') {
+          var flagged = acc.invoice.lineItems.filter(function (li) { return li.status === 'flagged' || li.status === 'questioned'; });
+          if (flagged.length === 0) {
+            toast('No flagged spikes to waive right now.', true);
+            return;
+          }
+          var target = flagged[0];
+          apiPost('/api/credit-notes', { accountId: acc.id, lineItemId: target.id, amountUsd: target.amountUsd, reason: 'Pre-bill anomaly waiver' }, function () {
+            return Engine.applyCreditNote(state, acc.id, target.id, target.amountUsd, 'Pre-bill anomaly waiver');
+          }).then(function () {
+            toast('Waived ' + Engine.formatUsd(target.amountUsd) + ' spike via pre-bill credit note!');
+          });
+          return;
+        }
+
+        var actBtn = e.target.closest('[data-line-act]');
+        if (!actBtn) return;
+        var act = actBtn.getAttribute('data-line-act');
+        var lineId = actBtn.getAttribute('data-id');
+        var item = acc.invoice.lineItems.find(function (l) { return l.id === lineId; });
+        if (!item) return;
+
+        if (act === 'question') {
+          var qNote = window.prompt('Enter your question or hold reason for this line item:', 'Unexpected spike burst — requesting pre-bill review before finalization');
+          if (qNote === null) return;
+          var cleanNote = qNote.trim() || 'Buyer questioned line item prior to finalization';
+          apiPost('/api/invoices/' + acc.id + '/question', { lineItemId: lineId, note: cleanNote }, function () {
+            return Engine.questionLineItem(state, acc.id, lineId, cleanNote);
+          }).then(function () { toast('Question logged & line held — draft finalization locked.'); });
+        } else if (act === 'credit') {
+          apiPost('/api/credit-notes', { accountId: acc.id, lineItemId: lineId, amountUsd: item.amountUsd, reason: '100% pre-bill waiver' }, function () {
+            return Engine.applyCreditNote(state, acc.id, lineId, item.amountUsd, '100% pre-bill waiver');
+          }).then(function () { toast('Issued ' + Engine.formatUsd(item.amountUsd) + ' pre-bill credit note.'); });
+        } else if (act === 'approve') {
+          apiPost('/api/invoices/' + acc.id + '/approve', { lineItemId: lineId }, function () {
+            return Engine.approveLineItem(state, acc.id, lineId, 'Verified via Portal');
+          }).then(function () { toast('Line approved.'); });
+        }
+      });
+
+      document.getElementById('prebillSettleBtn').addEventListener('click', function () {
+        var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+        apiPost('/api/invoices/' + acc.id + '/finalize', {}, function () {
+          return Engine.finalizeAndPay(state, acc.id);
+        }).then(function (res) {
+          if (res && !res.ok) toast(res.error, true);
+          else toast('Invoice settled cleanly via Stripe Test Card!');
+        });
+      });
+
+      document.getElementById('resetPortalBtn').addEventListener('click', function () {
+        apiPost('/api/reset', {}, function () {
+          state = Engine.createInitialState();
+          return { ok: true };
+        }).then(function () { toast('Demo billing & pre-billing data reset.'); });
+      });
+
+      document.getElementById('dataSearchInput').addEventListener('input', renderData);
+
+      document.getElementById('exportCsvBtn').addEventListener('click', function () {
+        var lines = ['timestamp,capability,method,path,status,summary'];
+        (state.apiLogs || []).forEach(function (l) {
+          lines.push([l.timestamp, l.capability, l.method, l.path, l.status, '"' + String(l.summary).replace(/"/g, '""') + '"'].join(','));
+        });
+        var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'billguard-usage-data.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast('Exported usage & telemetry data CSV.');
+      });
+
+      document.getElementById('exportBillingJsonBtn').addEventListener('click', function () {
+        var blob = new Blob([JSON.stringify(state.accounts, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'billguard-billing-data.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast('Exported billing & invoices JSON.');
+      });
+
+      document.getElementById('addTxnForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+        var desc = document.getElementById('txDescInput').value.trim();
+        var amt = Number(document.getElementById('txAmountInput').value);
+        var kind = document.getElementById('txKindInput').value;
+        apiPost('/api/transactions', { accountId: acc.id, description: desc, amountUsd: amt, kind: kind }, function () {
+          return Engine.recordTransactionBill(state, acc.id, desc, amt, kind);
+        }).then(function (res) {
+          if (res && !res.ok) { toast(res.error, true); return; }
+          document.getElementById('txDescInput').value = '';
+          toast('Transaction bill recorded for ' + acc.name + ' (' + Engine.formatUsd(amt) + ')');
+        });
+      });
+
+      document.getElementById('txSearchInput').addEventListener('input', renderTransactions);
+
+      document.getElementById('transactionsTableWrap').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-dl-tx]');
+        if (!btn) return;
+        var txId = btn.getAttribute('data-dl-tx');
+        var tx = (state.transactions || []).find(function (t) { return t.id === txId; });
+        if (!tx) return;
+        var acc = Engine.getAccount(state, tx.accountId);
+        var receipt = { receipt_type: 'Bill-Guard Verified Transaction Bill', transaction: tx, company_profile: acc ? acc.profile : null };
+        var blob = new Blob([JSON.stringify(receipt, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = tx.id + '-bill-receipt.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast('Downloaded bill receipt: ' + tx.id);
+      });
+
+      document.getElementById('exportTxnCsvBtn').addEventListener('click', function () {
+        var lines = ['txn_id,timestamp,customer,invoice,description,gross_usd,credit_usd,net_usd,payment_method,status'];
+        (state.transactions || []).forEach(function (tx) {
+          lines.push([tx.id, tx.timestamp, '"' + tx.customerName + '"', tx.invoiceNumber, '"' + String(tx.description).replace(/"/g, '""') + '"', tx.grossUsd, tx.creditUsd, tx.netUsd, '"' + tx.paymentMethod + '"', tx.status].join(','));
+        });
+        var blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'billguard-transactions-bills.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        toast('Exported Transactions & Bills CSV.');
+      });
+
+      document.getElementById('profileEditForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+        var patch = {
+          companyName: document.getElementById('profCompanyName').value,
+          targetConsumer: document.getElementById('profTargetConsumer').value,
+          industry: document.getElementById('profIndustry').value,
+          contactName: document.getElementById('profContactName').value,
+          contactTitle: document.getElementById('profContactTitle').value,
+          email: document.getElementById('profEmail').value,
+          phone: document.getElementById('profPhone').value,
+          taxId: document.getElementById('profTaxId').value,
+          monthlyBudgetUsd: document.getElementById('profBudget').value,
+          address: document.getElementById('profAddress').value
+        };
+        apiPost('/api/customers/' + acc.id + '/profile', patch, function () {
+          return Engine.updateCustomerProfile(state, acc.id, patch);
+        }).then(function () {
+          toast('Saved Company & Personal Consumer profile for ' + patch.companyName);
+        });
+      });
+
+      document.getElementById('addCustomerForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var payload = {
+          name: document.getElementById('newCustName').value.trim(),
+          country: document.getElementById('newCustCountry').value.trim(),
+          contactName: document.getElementById('newCustContact').value.trim(),
+          email: document.getElementById('newCustEmail').value.trim(),
+          phone: document.getElementById('newCustPhone').value.trim(),
+          taxId: document.getElementById('newCustTaxId').value.trim(),
+          targetConsumer: document.getElementById('newCustTarget').value.trim(),
+          expectedBaselineCalls: Number(document.getElementById('newCustCalls').value || 100000)
+        };
+        apiPost('/api/customers', payload, function () {
+          return Engine.addCustomerAccount(state, payload);
+        }).then(function (res) {
+          if (res && !res.ok) { toast(res.error, true); return; }
+          document.getElementById('newCustName').value = '';
+          document.getElementById('newCustContact').value = '';
+          document.getElementById('newCustEmail').value = '';
+          toast('Onboarded company & consumer: ' + payload.name);
+        });
+      });
+
+      document.getElementById('customersDirWrap').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-inspect-acc]');
+        if (!btn) return;
+        state.activeAccountId = btn.getAttribute('data-inspect-acc');
+        saveLocalState();
+        document.querySelector('[data-tab="prebilling"]').click();
+        render();
+      });
+
+      document.getElementById('switchRoleBtn').addEventListener('click', function () {
+        if (session.role === 'company') {
+          session = { email: 'billing@acmeglobal.co.uk', role: 'customer', name: 'Sarah Jenkins', company: 'Acme Global AI Ltd', accountId: 'cus_acme_uk' };
+          state.activeAccountId = 'cus_acme_uk';
+          if (activeTab === 'customers') document.querySelector('[data-tab="prebilling"]').click();
+        } else {
+          session = { email: 'finance@billguard.io', role: 'company', name: 'Alex Mercer', company: 'Bill-Guard Finance Ops', accountId: null };
+        }
+        try { window.localStorage.setItem(SESSION_KEY, JSON.stringify(session)); } catch (e) {}
+        render();
+        toast('Switched to ' + (session.role === 'company' ? 'Company Finance Ops' : 'Customer Portal') + '.');
+      });
+
+      document.getElementById('devSendApiBtn').addEventListener('click', function () {
+        var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+        var calls = Math.max(1000, Number(document.getElementById('devApiCallsInput').value || 250000));
+        apiPost('/api/events', { accountId: acc.id, profile: 'infinite_retry', calls: calls }, function () {
+          return Engine.recordUsageEvent(state, acc.id, 'infinite_retry', calls);
+        }).then(function (res) {
+          if (res && !res.ok) toast(res.error, true);
+          else toast('Live API ingested ' + calls.toLocaleString('en-US') + ' calls for ' + acc.name);
+        });
+      });
+
+      document.querySelectorAll('[data-wh]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var evType = btn.getAttribute('data-wh');
+          var acc = Engine.getAccount(state, session.role === 'company' ? state.activeAccountId : session.accountId);
+          apiPost('/api/stripe/webhook', { type: evType, data: { object: { customer: acc.id, calls: 310000 } } }, function () {
+            if (evType === 'billing.meter.alert') return Engine.recordUsageEvent(state, acc.id, 'infinite_retry', 310000);
+            if (evType === 'credit_note.created') {
+              var fl = acc.invoice.lineItems.find(function (li) { return li.status === 'flagged' || li.status === 'questioned'; });
+              return fl ? Engine.applyCreditNote(state, acc.id, fl.id, fl.amountUsd, 'Webhook credit_note.created applied') : { ok: true };
+            }
+            return Engine.finalizeAndPay(state, acc.id);
+          }).then(function (res) {
+            var badge = document.getElementById('lastWebhookBadge');
+            if (badge) badge.textContent = 'Webhook ' + evType + ' -> ' + (res && res.blockedByGuardrail ? 'BLOCKED (HTTP 409)' : 'PROCESSED (HTTP 200)');
+            if (res && res.ok === false) toast('Webhook ' + evType + ': ' + res.error, true);
+            else toast('Stripe Webhook processed: ' + evType);
+          });
+        });
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', function () {
+        try { window.localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        window.location.href = 'login.html';
+      });
+
+      render();
+      syncBackend();
+    }());
+  </script>
+</body>
+</html>

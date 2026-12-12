@@ -1,0 +1,14 @@
+{
+  "name": "pre-bill-guard-safedraft",
+  "version": "1.0.0",
+  "description": "Pre-Bill Guard (SafeDraft) — Pre-billing safety and review layer between raw usage metering and final invoice collection.",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node server/test-engine.js"
+  },
+  "dependencies": {
+    "stripe": "^17.0.0"
+  }
+}

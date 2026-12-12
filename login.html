@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — Bill-Guard Billing &amp; Pre-Billing Portal</title>
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/billguard-favicon.png?v=3" />
+  <link rel="shortcut icon" href="/favicon.ico?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050706;
+      --surface: rgba(15, 20, 18, 0.78);
+      --white: #f8fafc;
+      --muted: #94a3b8;
+      --lime: #a3e635;
+      --emerald: #22c55e;
+      --amber: #f59e0b;
+      --border: rgba(163, 230, 53, 0.22);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --ease-spring: cubic-bezier(0.22, 1.35, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: dark; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--white);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    #auroraCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .topbar {
+      position: relative;
+      z-index: 2;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(5, 7, 6, 0.75);
+      backdrop-filter: blur(12px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--white);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      overflow: hidden;
+      border: 1px solid rgba(163, 230, 53, 0.45);
+      box-shadow: 0 0 18px rgba(163, 230, 53, 0.25);
+    }
+
+    .brand-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .brand-name { font-family: "Plus Jakarta Sans", sans-serif; font-weight: 800; font-size: 17px; }
+    .mono { font-family: "JetBrains Mono", monospace; }
+
+    .back-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .back-link:hover { color: var(--lime); border-color: var(--border); }
+
+    .auth-shell {
+      position: relative;
+      z-index: 2;
+      flex: 1;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 24px 48px;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .info-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--lime);
+      background: rgba(163, 230, 53, 0.1);
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    h1 {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: clamp(30px, 3.8vw, 44px);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      margin: 0 0 14px;
+    }
+
+    h1 em { color: var(--lime); font-style: italic; }
+
+    .lead { color: var(--muted); font-size: 15.5px; margin: 0 0 24px; }
+
+    .role-preview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .role-preview-item {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(15, 20, 18, 0.68);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .role-preview-item.active {
+      border-color: var(--lime);
+      background: rgba(163, 230, 53, 0.07);
+    }
+
+    .role-preview-item strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 4px;
+      color: var(--white);
+    }
+
+    .role-preview-item span {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .login-card {
+      background: var(--surface);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .role-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(5, 7, 6, 0.85);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
+    }
+
+    .role-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .role-tab.active {
+      background: var(--lime);
+      color: #050706;
+    }
+
+    .field-group { margin-bottom: 14px; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(5, 7, 6, 0.9);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+
+    .field-input:focus {
+      outline: none;
+      border-color: var(--lime);
+      box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.16);
+    }
+
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s var(--ease-spring), box-shadow 0.2s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-lime {
+      background: var(--lime);
+      color: #050706;
+      box-shadow: 0 0 24px rgba(163, 230, 53, 0.28);
+    }
+
+    .btn-lime:hover { background: #bef264; box-shadow: 0 0 32px rgba(163, 230, 53, 0.45); }
+
+    .divider {
+      margin: 18px 0 14px;
+      text-align: center;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .demo-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .demo-btn {
+      text-align: left;
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--white);
+      font-size: 12.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .demo-btn:hover { border-color: var(--lime); background: rgba(163, 230, 53, 0.08); }
+    .demo-btn span { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--lime); }
+
+    .error-box {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+      font-size: 12.5px;
+    }
+
+    .error-box.show { display: block; }
+
+    .hidden { display: none; }
+
+    @media (max-width: 860px) {
+      .auth-shell { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="auroraCanvas" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <a href="index.html" class="brand">
+      <span class="brand-icon"><img src="assets/billguard-logo.jpg" alt="Bill-Guard" /></span>
+      <span class="brand-name">Bill-Guard</span>
+    </a>
+    <a href="index.html" class="back-link">&larr; Back to Overview</a>
+  </header>
+
+  <main class="auth-shell">
+    <div>
+      <div class="info-pill">● SECURE ACCESS · CUSTOMER &amp; COMPANY PORTAL</div>
+      <h1>One login for <em>Customer</em> trust &amp; <em>Company</em> control.</h1>
+      <p class="lead">
+        Sign in as a B2B Customer to inspect pre-billing spikes and approve drafts, or as Company Finance Ops to manage billing, credit notes, and raw metering data across all accounts.
+      </p>
+
+      <div class="role-preview-list">
+        <div id="previewCustomer" class="role-preview-item active">
+          <strong>Customer Portal (B2B Buyer)</strong>
+          <span>Inspect live pre-billing drafts, question overnight spikes, verify baselines, pay settled bills, and export your usage data.</span>
+        </div>
+        <div id="previewCompany" class="role-preview-item">
+          <strong>Company Portal (Finance &amp; Billing Ops)</strong>
+          <span>Monitor all B2B accounts, issue instant pre-bill credit notes, configure auto-lock guardrails, onboard customers, and export global billing data.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="role-tabs" role="tablist" aria-label="Portal Role">
+        <button type="button" class="role-tab active" data-role="customer">Customer Login</button>
+        <button type="button" class="role-tab" data-role="company">Company Login</button>
+      </div>
+
+      <div id="errorBox" class="error-box"></div>
+
+      <form id="loginForm">
+        <div class="field-group">
+          <label class="field-label" for="emailInput">Work Email</label>
+          <input id="emailInput" class="field-input" type="email" required value="billing@acmeglobal.co.uk" placeholder="name@company.com" />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="passwordInput">Password</label>
+          <input id="passwordInput" class="field-input" type="password" required value="customer123" placeholder="Enter password" />
+        </div>
+
+        <div id="companyNameGroup" class="field-group hidden">
+          <label class="field-label" for="companyInput">Organization Name (Optional)</label>
+          <input id="companyInput" class="field-input" type="text" placeholder="e.g. Acme Global AI Ltd" />
+        </div>
+
+        <button id="submitLoginBtn" type="submit" class="btn btn-lime">Sign In to Customer Portal</button>
+        <div style="margin-top:8px;font-size:11.5px;color:var(--muted);text-align:center;">
+          Tip: Enter any new work email as Customer to auto-create your own live billing workspace.
+        </div>
+      </form>
+
+      <div class="divider">OR USE 1-CLICK DEMO CREDENTIALS</div>
+
+      <div class="demo-btns">
+        <button id="demoCustomerBtn" type="button" class="demo-btn">
+          <div>
+            <strong>Customer: Acme Global AI (UK)</strong><br />
+            <small style="color:var(--muted)">billing@acmeglobal.co.uk · customer123</small>
+          </div>
+          <span>Enter &rarr;</span>
+        </button>
+        <button id="demoCompanyBtn" type="button" class="demo-btn">
+          <div>
+            <strong>Company Admin: Bill-Guard Ops</strong><br />
+            <small style="color:var(--muted)">finance@billguard.io · company123</small>
+          </div>
+          <span>Enter &rarr;</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var selectedRole = 'customer';
+      var emailInput = document.getElementById('emailInput');
+      var passwordInput = document.getElementById('passwordInput');
+      var companyInput = document.getElementById('companyInput');
+      var submitBtn = document.getElementById('submitLoginBtn');
+      var errorBox = document.getElementById('errorBox');
+
+      function setRole(role) {
+        selectedRole = role;
+        document.querySelectorAll('.role-tab').forEach(function (t) {
+          t.classList.toggle('active', t.getAttribute('data-role') === role);
+        });
+        document.getElementById('previewCustomer').classList.toggle('active', role === 'customer');
+        document.getElementById('previewCompany').classList.toggle('active', role === 'company');
+        document.getElementById('companyNameGroup').classList.toggle('hidden', role !== 'company');
+        submitBtn.textContent = role === 'company' ? 'Sign In to Company Portal' : 'Sign In to Customer Portal';
+        errorBox.classList.remove('show');
+      }
+
+      document.querySelectorAll('.role-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var role = tab.getAttribute('data-role');
+          setRole(role);
+          if (role === 'company') {
+            emailInput.value = 'finance@billguard.io';
+            passwordInput.value = 'company123';
+          } else {
+            emailInput.value = 'billing@acmeglobal.co.uk';
+            passwordInput.value = 'customer123';
+          }
+        });
+      });
+
+      function completeLogin(user) {
+        try {
+          window.localStorage.setItem('billguard_session', JSON.stringify(user));
+        } catch (e) {
+          // Ignore storage error
+        }
+        window.location.href = 'portal.html';
+      }
+
+      function offlineFallbackAuth(email, password, role, company) {
+        var demos = {
+          'billing@acmeglobal.co.uk': { role: 'customer', name: 'Sarah Jenkins', company: 'Acme Global AI Ltd', accountId: 'cus_acme_uk', pass: 'customer123' },
+          'billing@nordiccloud.de': { role: 'customer', name: 'Lukas Weber', company: 'NordicCloud GmbH', accountId: 'cus_nordic_de', pass: 'customer123' },
+          'billing@kuroda.jp': { role: 'customer', name: 'Kenji Kuroda', company: 'Kuroda FinTech KK', accountId: 'cus_kuroda_jp', pass: 'customer123' },
+          'finance@billguard.io': { role: 'company', name: 'Alex Mercer', company: 'Bill-Guard Finance Ops', accountId: null, pass: 'company123' }
+        };
+        var found = demos[email.toLowerCase()];
+        if (found) {
+          if (found.pass !== password || found.role !== role) {
+            return { ok: false, error: 'Invalid credentials or wrong portal role selected.' };
+          }
+          return { ok: true, user: { email: email, role: found.role, name: found.name, company: found.company, accountId: found.accountId } };
+        }
+        if (password.length < 4) {
+          return { ok: false, error: 'Password must be at least 4 characters.' };
+        }
+        return {
+          ok: true,
+          user: {
+            email: email,
+            role: role,
+            name: email.split('@')[0],
+            company: company || (role === 'company' ? 'Bill-Guard Finance Ops' : 'Acme Global AI Ltd'),
+            accountId: role === 'customer' ? 'cus_acme_uk' : null
+          }
+        };
+      }
+
+      function performLogin(email, password, role, company) {
+        errorBox.classList.remove('show');
+        if (window.location.protocol !== 'file:' && typeof window.fetch === 'function') {
+          window.fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email, password: password, role: role, company: company })
+          })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+              if (!data || !data.ok) {
+                errorBox.textContent = (data && data.error) || 'Login failed.';
+                errorBox.classList.add('show');
+                return;
+              }
+              completeLogin(data.user);
+            })
+            .catch(function () {
+              var localRes = offlineFallbackAuth(email, password, role, company);
+              if (!localRes.ok) {
+                errorBox.textContent = localRes.error;
+                errorBox.classList.add('show');
+                return;
+              }
+              completeLogin(localRes.user);
+            });
+        } else {
+          var localRes = offlineFallbackAuth(email, password, role, company);
+          if (!localRes.ok) {
+            errorBox.textContent = localRes.error;
+            errorBox.classList.add('show');
+            return;
+          }
+          completeLogin(localRes.user);
+        }
+      }
+
+      document.getElementById('loginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        performLogin(emailInput.value.trim(), passwordInput.value, selectedRole, companyInput.value.trim());
+      });
+
+      document.getElementById('demoCustomerBtn').addEventListener('click', function () {
+        setRole('customer');
+        emailInput.value = 'billing@acmeglobal.co.uk';
+        passwordInput.value = 'customer123';
+        performLogin('billing@acmeglobal.co.uk', 'customer123', 'customer', '');
+      });
+
+      document.getElementById('demoCompanyBtn').addEventListener('click', function () {
+        setRole('company');
+        emailInput.value = 'finance@billguard.io';
+        passwordInput.value = 'company123';
+        performLogin('finance@billguard.io', 'company123', 'company', 'Bill-Guard Finance Ops');
+      });
+
+      // Flowing Aurora Canvas
+      var canvas = document.getElementById('auroraCanvas');
+      if (canvas && canvas.getContext) {
+        var ctx = canvas.getContext('2d');
+        var w = 0, h = 0;
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        resize();
+        window.addEventListener('resize', resize);
+        function tick(t) {
+          ctx.clearRect(0, 0, w, h);
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          var ph = (t || 0) * 0.0006;
+          var g = ctx.createLinearGradient(0, h * 0.3, w, h * 0.65);
+          g.addColorStop(0, 'rgba(34, 197, 94, 0)');
+          g.addColorStop(0.5, 'rgba(163, 230, 53, 0.16)');
+          g.addColorStop(1, 'rgba(34, 197, 94, 0)');
+          ctx.beginPath();
+          ctx.moveTo(-80, h * (0.35 + 0.15 * Math.sin(ph)));
+          ctx.bezierCurveTo(w * 0.35, h * (0.1 + 0.2 * Math.cos(ph)), w * 0.65, h * (0.75 + 0.15 * Math.sin(ph)), w + 80, h * 0.4);
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 90;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+          ctx.restore();
+          window.requestAnimationFrame(tick);
+        }
+        window.requestAnimationFrame(tick);
+      }
+    }());
+  </script>
+</body>
+</html>

@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PortalFX Studio — Hand-Gesture AR Filter Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #07090d;
+      --surface: rgba(15, 19, 26, 0.86);
+      --surface-solid: #10141c;
+      --border: rgba(255, 255, 255, 0.11);
+      --accent: #ec4899;
+      --lime: #a3e635;
+      --cyan: #22d3ee;
+      --amber: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 10%, rgba(236, 72, 153, 0.12), transparent 40%),
+                  radial-gradient(circle at 80% 90%, rgba(163, 230, 53, 0.09), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 22px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 9, 13, 0.9);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.45);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 8px var(--amber);
+    }
+    .dot.live { background: var(--lime); box-shadow: 0 0 10px var(--lime); }
+    .dot.demo { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-solid);
+      color: var(--text);
+      padding: 7px 13px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.28); transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(135deg, #ec4899, #a855f7);
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn.active {
+      border-color: var(--lime);
+      color: var(--lime);
+      background: rgba(163, 230, 53, 0.12);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 18px;
+      padding: 18px 22px 22px;
+      max-width: 1460px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    /* Stage */
+    .stage-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stage-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #040508;
+      aspect-ratio: 16 / 10;
+      min-height: 400px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+    }
+
+    canvas#portalCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+    canvas#portalCanvas:active { cursor: grabbing; }
+
+    .stage-hud-top {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      gap: 10px;
+    }
+
+    .hud-badge {
+      background: rgba(8, 10, 15, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      backdrop-filter: blur(10px);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-flash {
+      position: absolute;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .hud-flash.show { opacity: 1; }
+
+    .start-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 9, 13, 0.84);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 14px;
+      z-index: 10;
+    }
+    .start-overlay.hidden { display: none; }
+
+    .start-overlay h2 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .start-overlay p {
+      max-width: 480px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* Filter Strip */
+    .filter-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .filter-chip:hover { color: var(--text); border-color: rgba(255, 255, 255, 0.25); }
+    .filter-chip.active {
+      background: rgba(236, 72, 153, 0.16);
+      border-color: var(--accent);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.25);
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+    }
+
+    .panel-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--lime);
+      margin-bottom: 10px;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .guide-list strong { color: var(--text); }
+
+    .code-box {
+      background: #06080b;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+    .code-hl { color: #f472b6; }
+    .code-fn { color: #a3e635; }
+
+    .slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+
+    .toggle-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 6px 0;
+    }
+
+    video#webcam { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">[P]</div>
+      <div>
+        <div class="brand-title">PortalFX Studio</div>
+        <div class="brand-sub">render_portal(frame, p1, p2, p3, p4, FILTROS[filtro_index])</div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Ready to start camera</span>
+      </div>
+      <button class="btn primary" id="btnCamera" type="button">Start Webcam + Hands</button>
+      <button class="btn" id="btnDemo" type="button">Interactive Demo Mode</button>
+      <button class="btn active" id="btnMirror" type="button">Mirror: ON</button>
+      <button class="btn" id="btnSnapshot" type="button">Snapshot PNG</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-wrap">
+      <div class="stage-card">
+        <video id="webcam" playsinline autoplay muted></video>
+        <canvas id="portalCanvas" width="1280" height="800"></canvas>
+        <div class="hud-flash" id="hudFlash"></div>
+
+        <div class="stage-hud-top">
+          <div class="hud-badge" id="hudFilterBadge">Filter 1/7 · Pink Halftone</div>
+          <div class="hud-badge" id="hudHandsBadge">Hands: 0/2 · Drag corners or enable camera</div>
+        </div>
+
+        <div class="start-overlay" id="startOverlay">
+          <h2>Hold Two L-Hands to Open an AR Portal</h2>
+          <p>
+            Form an <strong>L-shape</strong> with both hands (Thumb + Index tips) to stretch, tilt, and warp the
+            portal rectangle in real time. Show an <strong>open 5-finger palm</strong> (or press <strong>Space</strong>)
+            to cycle through all 7 live filters.
+          </p>
+          <div class="controls-row">
+            <button class="btn primary" id="btnOverlayCam" type="button">Enable Webcam &amp; Hand Tracking</button>
+            <button class="btn" id="btnOverlayDemo" type="button">Try Without Camera</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-strip" id="filterStrip"></div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">Gesture Controls</div>
+        <ul class="guide-list">
+          <li><strong>1. Frame Portal (2 Hands):</strong> Hold Thumb + Index finger tips on both hands to define corners <code>p1, p2, p3, p4</code>.</li>
+          <li><strong>2. Switch Filter:</strong> Raise an <strong>open palm (5 fingers)</strong> for 0.3s, press <strong>Space</strong>, or click any filter chip below.</li>
+          <li><strong>3. Manual Warp:</strong> Drag any white corner handle directly on the canvas at any time when hands aren't active.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Portal Settings</div>
+        <div class="toggle-line">
+          <span>Show Corner Handles</span>
+          <input type="checkbox" id="chkHandles" checked />
+        </div>
+        <div class="toggle-line">
+          <span>Gesture Filter Switch (Open Palm)</span>
+          <input type="checkbox" id="chkPalmSwitch" checked />
+        </div>
+        <div class="slider-row">
+          <span>Grid / Halftone Density: <strong id="lblDensity">28</strong></span>
+          <input type="range" id="rngDensity" min="14" max="46" value="28" />
+        </div>
+        <div class="slider-row">
+          <span>Smoothing (Anti-Jitter): <strong id="lblSmooth">0.35</strong></span>
+          <input type="range" id="rngSmooth" min="15" max="80" value="35" />
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Live Telemetry</div>
+        <div class="code-box" id="telemetryBox">
+          <span class="code-hl">filtro_index</span> = 0<br />
+          <span class="code-fn">render_portal</span>(frame, p1..p4, "Pink Halftone")<br />
+          p1: [0, 0] &nbsp; p2: [0, 0]<br />
+          p4: [0, 0] &nbsp; p3: [0, 0]
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- MediaPipe Hands & Camera Utils (loaded progressively; app still works in Demo/Mouse mode offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var FILTROS = [
+        { id: 'pink_halftone', name: 'Pink Halftone', swatch: '#ec4899' },
+        { id: 'wire_grid', name: 'Perspective Grid', swatch: '#f8fafc' },
+        { id: 'pop_duotone', name: 'Pop-Art Duotone', swatch: '#f97316' },
+        { id: 'bw_halftone', name: 'B&W Halftone', swatch: '#cbd5e1' },
+        { id: 'crt_rgb', name: 'CRT RGB Glitch', swatch: '#22d3ee' },
+        { id: 'thermal', name: 'Thermal Heatmap', swatch: '#3b82f6' },
+        { id: 'frosted', name: 'Frosted Glass', swatch: '#94a3b8' }
+      ];
+
+      var canvas = document.getElementById('portalCanvas');
+      var ctx = canvas.getContext('2d', { willReadFrequently: true });
+      var video = document.getElementById('webcam');
+
+      // Offscreen buffers for fast pixel & blur processing
+      var srcCanvas = document.createElement('canvas');
+      var srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+      var fxCanvas = document.createElement('canvas');
+      var fxCtx = fxCanvas.getContext('2d', { willReadFrequently: true });
+
+      var W = 1280;
+      var H = 800;
+      srcCanvas.width = W;
+      srcCanvas.height = H;
+      fxCanvas.width = W;
+      fxCanvas.height = H;
+
+      var state = {
+        filtroIndex: 0,
+        mirror: true,
+        mode: 'idle', // 'idle' | 'camera' | 'demo'
+        showHandles: true,
+        palmSwitchEnabled: true,
+        density: 28,
+        smoothing: 0.35,
+        handsDetected: 0,
+        mpReady: false,
+        mpLoading: false,
+        lastPalmSwitchAt: 0,
+        palmHoldFrames: 0,
+        draggingIdx: -1,
+        demoPhase: 0
+      };
+
+      // Quadrilateral corners: p1 (top-left), p2 (top-right), p3 (bottom-right), p4 (bottom-left)
+      var quad = [
+        { x: 340, y: 240 },
+        { x: 940, y: 240 },
+        { x: 940, y: 580 },
+        { x: 340, y: 580 }
+      ];
+      var targetQuad = quad.map(function (pt) { return { x: pt.x, y: pt.y }; });
+
+      var statusDot = document.getElementById('statusDot');
+      var statusText = document.getElementById('statusText');
+      var hudFilterBadge = document.getElementById('hudFilterBadge');
+      var hudHandsBadge = document.getElementById('hudHandsBadge');
+      var telemetryBox = document.getElementById('telemetryBox');
+      var startOverlay = document.getElementById('startOverlay');
+      var filterStrip = document.getElementById('filterStrip');
+      var hudFlash = document.getElementById('hudFlash');
+
+      function setStatus(text, dotClass) {
+        statusText.textContent = text;
+        statusDot.className = 'dot' + (dotClass ? ' ' + dotClass : '');
+      }
+
+      function renderFilterChips() {
+        filterStrip.innerHTML = '';
+        FILTROS.forEach(function (f, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'filter-chip' + (idx === state.filtroIndex ? ' active' : '');
+          btn.innerHTML = '<span class="swatch" style="background:' + f.swatch + '"></span>' + (idx + 1) + '. ' + f.name;
+          btn.addEventListener('click', function () {
+            selectFilter(idx);
+          });
+          filterStrip.appendChild(btn);
+        });
+        var cur = FILTROS[state.filtroIndex];
+        hudFilterBadge.textContent = 'Filter ' + (state.filtroIndex + 1) + '/' + FILTROS.length + ' · ' + cur.name;
+      }
+
+      function selectFilter(idx) {
+        state.filtroIndex = (idx + FILTROS.length) % FILTROS.length;
+        renderFilterChips();
+      }
+
+      function nextFilter() {
+        selectFilter(state.filtroIndex + 1);
+      }
+
+      // Bilinear interpolation inside quad [p1, p2, p3, p4]
+      function bilerp(p1, p2, p3, p4, u, v) {
+        var topX = p1.x + (p2.x - p1.x) * u;
+        var topY = p1.y + (p2.y - p1.y) * u;
+        var botX = p4.x + (p3.x - p4.x) * u;
+        var botY = p4.y + (p3.y - p4.y) * u;
+        return {
+          x: topX + (botX - topX) * v,
+          y: topY + (botY - topY) * v
+        };
+      }
+
+      function quadBounds(pts) {
+        var minX = Math.max(0, Math.floor(Math.min(pts[0].x, pts[1].x, pts[2].x, pts[3].x)));
+        var minY = Math.max(0, Math.floor(Math.min(pts[0].y, pts[1].y, pts[2].y, pts[3].y)));
+        var maxX = Math.min(W, Math.ceil(Math.max(pts[0].x, pts[1].x, pts[2].x, pts[3].x)));
+        var maxY = Math.min(H, Math.ceil(Math.max(pts[0].y, pts[1].y, pts[2].y, pts[3].y)));
+        return { x: minX, y: minY, w: Math.max(1, maxX - minX), h: Math.max(1, maxY - minY) };
+      }
+
+      function clipQuad(context, pts) {
+        context.beginPath();
+        context.moveTo(pts[0].x, pts[0].y);
+        context.lineTo(pts[1].x, pts[1].y);
+        context.lineTo(pts[2].x, pts[2].y);
+        context.lineTo(pts[3].x, pts[3].y);
+        context.closePath();
+        context.clip();
+      }
+
+      function drawSyntheticStudioScene(t) {
+        var grad = srcCtx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#1e2430');
+        grad.addColorStop(0.55, '#2b2628');
+        grad.addColorStop(1, '#12151c');
+        srcCtx.fillStyle = grad;
+        srcCtx.fillRect(0, 0, W, H);
+
+        // Decorative studio frame on wall (reminiscent of reference studio room)
+        srcCtx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+        srcCtx.lineWidth = 4;
+        srcCtx.strokeRect(860, 120, 320, 440);
+        for (var r = 25; r <= 125; r += 25) {
+          srcCtx.beginPath();
+          srcCtx.arc(1020, 340, r, 0, Math.PI * 2);
+          srcCtx.stroke();
+        }
+
+        // Animated subject silhouette + glowing face/glasses geometry for rich filter contrast
+        var cx = W * 0.5 + Math.sin(t * 0.9) * 32;
+        var cy = H * 0.53 + Math.cos(t * 1.2) * 14;
+
+        // Shoulders
+        srcCtx.fillStyle = '#475569';
+        srcCtx.beginPath();
+        srcCtx.ellipse(cx, cy + 250, 230, 170, 0, Math.PI, Math.PI * 2);
+        srcCtx.fill();
+
+        // Hair back
+        srcCtx.fillStyle = '#0f172a';
+        srcCtx.beginPath();
+        srcCtx.ellipse(cx, cy - 20, 128, 175, 0, 0, Math.PI * 2);
+        srcCtx.fill();
+
+        // Face
+        var skin = srcCtx.createRadialGradient(cx - 18, cy - 45, 16, cx, cy - 25, 115);
+        skin.addColorStop(0, '#fde2c8');
+        skin.addColorStop(0.7, '#eab896');
+        skin.addColorStop(1, '#c08463');
+        srcCtx.fillStyle = skin;
+        srcCtx.beginPath();
+        srcCtx.ellipse(cx, cy - 28, 86, 112, 0, 0, Math.PI * 2);
+        srcCtx.fill();
+
+        // Eyes & glasses
+        srcCtx.fillStyle = '#1e293b';
+        srcCtx.beginPath();
+        srcCtx.arc(cx - 32, cy - 36, 7, 0, Math.PI * 2);
+        srcCtx.arc(cx + 32, cy - 36, 7, 0, Math.PI * 2);
+        srcCtx.fill();
+
+        srcCtx.strokeStyle = '#111827';
+        srcCtx.lineWidth = 3.5;
+        srcCtx.beginPath();
+        srcCtx.arc(cx - 32, cy - 36, 24, 0, Math.PI * 2);
+        srcCtx.moveTo(cx - 8, cy - 36);
+        srcCtx.lineTo(cx + 8, cy - 36);
+        srcCtx.stroke();
+        srcCtx.beginPath();
+        srcCtx.arc(cx + 32, cy - 36, 24, 0, Math.PI * 2);
+        srcCtx.stroke();
+
+        // Smile
+        srcCtx.strokeStyle = '#9f4e4e';
+        srcCtx.lineWidth = 4;
+        srcCtx.beginPath();
+        srcCtx.arc(cx, cy + 22, 22, 0.2, Math.PI - 0.2);
+        srcCtx.stroke();
+
+        // Subtle demo badge
+        srcCtx.fillStyle = 'rgba(255,255,255,0.55)';
+        srcCtx.font = '600 16px Inter, sans-serif';
+        srcCtx.fillText('STUDIO DEMO FEED — DRAG WHITE CORNERS OR SWITCH TO WEBCAM', 34, H - 28);
+      }
+
+      function thermalColor(v) {
+        // 0..255 -> deep blue -> cyan -> green -> yellow -> orange -> red
+        var t = v / 255;
+        var r = 0, g = 0, b = 0;
+        if (t < 0.25) {
+          var k = t / 0.25;
+          r = 10; g = Math.round(k * 160); b = Math.round(180 + k * 75);
+        } else if (t < 0.5) {
+          var k2 = (t - 0.25) / 0.25;
+          r = 0; g = Math.round(160 + k2 * 95); b = Math.round(255 * (1 - k2));
+        } else if (t < 0.75) {
+          var k3 = (t - 0.5) / 0.25;
+          r = Math.round(k3 * 255); g = 255; b = 0;
+        } else {
+          var k4 = (t - 0.75) / 0.25;
+          r = 255; g = Math.round(255 * (1 - k4 * 0.75)); b = Math.round(k4 * 40);
+        }
+        return [r, g, b];
+      }
+
+      // Exact render_portal(frame, p1, p2, p3, p4, filter) implementation
+      function renderPortal(p1, p2, p3, p4, filterObj) {
+        var pts = [p1, p2, p3, p4];
+        var bounds = quadBounds(pts);
+        var id = filterObj.id;
+
+        ctx.save();
+        clipQuad(ctx, pts);
+
+        if (id === 'wire_grid') {
+          // Slight glass tint + crisp 3D bilinear perspective wireframe grid
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+          ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.6;
+          var cols = 10;
+          var rows = 7;
+          for (var c = 0; c <= cols; c++) {
+            var u = c / cols;
+            var a = bilerp(p1, p2, p3, p4, u, 0);
+            var b = bilerp(p1, p2, p3, p4, u, 1);
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
+          }
+          for (var r = 0; r <= rows; r++) {
+            var v = r / rows;
+            var l = bilerp(p1, p2, p3, p4, 0, v);
+            var rr = bilerp(p1, p2, p3, p4, 1, v);
+            ctx.beginPath();
+            ctx.moveTo(l.x, l.y);
+            ctx.lineTo(rr.x, rr.y);
+            ctx.stroke();
+          }
+        } else if (id === 'frosted') {
+          ctx.filter = 'blur(16px) brightness(1.12)';
+          ctx.drawImage(srcCanvas, 0, 0);
+          ctx.filter = 'none';
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+        } else if (id === 'pink_halftone' || id === 'bw_halftone') {
+          var isPink = id === 'pink_halftone';
+          ctx.fillStyle = isPink ? '#fbcfe8' : '#f8fafc';
+          ctx.fillRect(bounds.x, bounds.y, bounds.w, bounds.h);
+
+          var imgData = srcCtx.getImageData(bounds.x, bounds.y, bounds.w, bounds.h).data;
+          var colsH = Math.max(12, Math.round(state.density * 1.45));
+          var rowsH = Math.max(8, Math.round(state.density * 0.8));
+
+          ctx.fillStyle = isPink ? '#9d174d' : '#09090b';
+          for (var iy = 0; iy < rowsH; iy++) {
+            var vNorm = (iy + 0.5) / rowsH;
+            for (var ix = 0; ix < colsH; ix++) {
+              var uNorm = (ix + 0.5) / colsH;
+              var pt = bilerp(p1, p2, p3, p4, uNorm, vNorm);
+              var sx = Math.min(bounds.w - 1, Math.max(0, Math.round(pt.x - bounds.x)));
+              var sy = Math.min(bounds.h - 1, Math.max(0, Math.round(pt.y - bounds.y)));
+              var off = (sy * bounds.w + sx) * 4;
+              var lum = (0.299 * imgData[off] + 0.587 * imgData[off + 1] + 0.114 * imgData[off + 2]) / 255;
+              var darkness = 1 - lum;
+              var stepPx = Math.max(4, Math.min(bounds.w / colsH, bounds.h / rowsH));
+              var rad = Math.max(0.8, darkness * stepPx * 0.56);
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (id === 'pop_duotone' || id === 'thermal' || id === 'crt_rgb') {
+          var srcData = srcCtx.getImageData(bounds.x, bounds.y, bounds.w, bounds.h);
+          var outData = fxCtx.createImageData(bounds.w, bounds.h);
+          var sArr = srcData.data;
+          var oArr = outData.data;
+          var bw = bounds.w;
+          var bh = bounds.h;
+
+          if (id === 'pop_duotone') {
+            for (var i = 0; i < sArr.length; i += 4) {
+              var luma = 0.299 * sArr[i] + 0.587 * sArr[i + 1] + 0.114 * sArr[i + 2];
+              if (luma < 86) {
+                oArr[i] = 16; oArr[i + 1] = 10; oArr[i + 2] = 20;
+              } else if (luma < 158) {
+                oArr[i] = 236; oArr[i + 1] = 28; oArr[i + 2] = 132;
+              } else {
+                oArr[i] = 249; oArr[i + 1] = 132; oArr[i + 2] = 24;
+              }
+              oArr[i + 3] = 255;
+            }
+          } else if (id === 'thermal') {
+            for (var j = 0; j < sArr.length; j += 4) {
+              var lumT = Math.round(0.299 * sArr[j] + 0.587 * sArr[j + 1] + 0.114 * sArr[j + 2]);
+              var rgb = thermalColor(lumT);
+              oArr[j] = rgb[0]; oArr[j + 1] = rgb[1]; oArr[j + 2] = rgb[2]; oArr[j + 3] = 255;
+            }
+          } else {
+            // CRT RGB Split + horizontal scanlines
+            var shift = 11;
+            for (var y = 0; y < bh; y++) {
+              var scanDark = (y % 4 === 0) ? 0.65 : 1.0;
+              for (var x = 0; x < bw; x++) {
+                var idx = (y * bw + x) * 4;
+                var rx = Math.min(bw - 1, x + shift);
+                var bx = Math.max(0, x - shift);
+                oArr[idx] = Math.round(sArr[(y * bw + rx) * 4] * scanDark);
+                oArr[idx + 1] = Math.round(sArr[idx + 1] * scanDark);
+                oArr[idx + 2] = Math.round(sArr[(y * bw + bx) * 4 + 2] * scanDark);
+                oArr[idx + 3] = 255;
+              }
+            }
+          }
+          fxCtx.putImageData(outData, 0, 0);
+          ctx.drawImage(fxCanvas, 0, 0, bw, bh, bounds.x, bounds.y, bw, bh);
+        }
+
+        ctx.restore();
+
+        // Crisp glowing portal border
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 2.4;
+        ctx.shadowColor = filterObj.swatch;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.lineTo(p3.x, p3.y);
+        ctx.lineTo(p4.x, p4.y);
+        ctx.closePath();
+        ctx.stroke();
+
+        if (state.showHandles) {
+          var labels = ['p1', 'p2', 'p3', 'p4'];
+          pts.forEach(function (pt, idx) {
+            ctx.fillStyle = state.draggingIdx === idx ? '#a3e635' : '#ffffff';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(0,0,0,0.75)';
+            ctx.font = '600 10px JetBrains Mono, monospace';
+            ctx.fillText(labels[idx], pt.x + 11, pt.y + 4);
+          });
+        }
+        ctx.restore();
+      }
+
+      function updateTelemetry() {
+        var cur = FILTROS[state.filtroIndex];
+        telemetryBox.innerHTML =
+          '<span class="code-hl">filtro_index</span> = ' + state.filtroIndex + '<br>' +
+          '<span class="code-fn">render_portal</span>(frame, p1..p4, "' + cur.name + '")<br>' +
+          'p1: [' + Math.round(quad[0].x) + ', ' + Math.round(quad[0].y) + '] &nbsp; ' +
+          'p2: [' + Math.round(quad[1].x) + ', ' + Math.round(quad[1].y) + ']<br>' +
+          'p4: [' + Math.round(quad[3].x) + ', ' + Math.round(quad[3].y) + '] &nbsp; ' +
+          'p3: [' + Math.round(quad[2].x) + ', ' + Math.round(quad[2].y) + ']';
+      }
+
+      // Check if a single hand has 4+ fingers extended (open palm -> cycle filter!)
+      function isOpenPalm(lm) {
+        var extended = 0;
+        if (lm[8].y < lm[6].y - 0.025) extended++;
+        if (lm[12].y < lm[10].y - 0.025) extended++;
+        if (lm[16].y < lm[14].y - 0.025) extended++;
+        if (lm[20].y < lm[18].y - 0.025) extended++;
+        return extended >= 4;
+      }
+
+      function onHandsResults(results) {
+        var hands = (results && results.multiHandLandmarks) ? results.multiHandLandmarks : [];
+        state.handsDetected = hands.length;
+
+        if (hands.length >= 2) {
+          // Sort hands left-to-right in screen space (accounting for mirror!)
+          var mapped = hands.slice(0, 2).map(function (lm) {
+            var toX = function (nx) { return (state.mirror ? (1 - nx) : nx) * W; };
+            var toY = function (ny) { return ny * H; };
+            var indexTip = { x: toX(lm[8].x), y: toY(lm[8].y) };
+            var thumbTip = { x: toX(lm[4].x), y: toY(lm[4].y) };
+            var centerX = (indexTip.x + thumbTip.x) * 0.5;
+            var open = isOpenPalm(lm);
+            return { indexTip: indexTip, thumbTip: thumbTip, centerX: centerX, open: open };
+          }).sort(function (a, b) { return a.centerX - b.centerX; });
+
+          var leftH = mapped[0];
+          var rightH = mapped[1];
+
+          // p1: top-left (left index), p2: top-right (right index)
+          // p3: bottom-right (right thumb), p4: bottom-left (left thumb)
+          var lTop = leftH.indexTip.y <= leftH.thumbTip.y ? leftH.indexTip : leftH.thumbTip;
+          var lBot = leftH.indexTip.y <= leftH.thumbTip.y ? leftH.thumbTip : leftH.indexTip;
+          var rTop = rightH.indexTip.y <= rightH.thumbTip.y ? rightH.indexTip : rightH.thumbTip;
+          var rBot = rightH.indexTip.y <= rightH.thumbTip.y ? rightH.thumbTip : rightH.indexTip;
+
+          targetQuad[0] = { x: lTop.x, y: lTop.y };
+          targetQuad[1] = { x: rTop.x, y: rTop.y };
+          targetQuad[2] = { x: rBot.x, y: rBot.y };
+          targetQuad[3] = { x: lBot.x, y: lBot.y };
+
+          if (state.palmSwitchEnabled && (leftH.open || rightH.open)) {
+            state.palmHoldFrames++;
+            var nowTwo = Date.now();
+            if (state.palmHoldFrames >= 5 && nowTwo - state.lastPalmSwitchAt > 1200) {
+              state.lastPalmSwitchAt = nowTwo;
+              state.palmHoldFrames = 0;
+              nextFilter();
+            }
+            hudHandsBadge.textContent = 'Hands: 2/2 · Open Palm Detected (Next Filter!)';
+          } else {
+            state.palmHoldFrames = 0;
+            hudHandsBadge.textContent = 'Hands: 2/2 · Portal Active (L-Frame)';
+          }
+        } else if (hands.length === 1) {
+          var one = hands[0];
+          var openSingle = isOpenPalm(one);
+          if (state.palmSwitchEnabled && openSingle) {
+            state.palmHoldFrames++;
+            var now = Date.now();
+            if (state.palmHoldFrames >= 5 && now - state.lastPalmSwitchAt > 1200) {
+              state.lastPalmSwitchAt = now;
+              state.palmHoldFrames = 0;
+              nextFilter();
+            }
+            hudHandsBadge.textContent = 'Hands: 1/2 · Open Palm Detected (Filter Switched!)';
+          } else {
+            state.palmHoldFrames = 0;
+            // Follow single hand pinch/center smoothly
+            var cx = (state.mirror ? (1 - one[9].x) : one[9].x) * W;
+            var cy = one[9].y * H;
+            var halfW = 240;
+            var halfH = 150;
+            targetQuad[0] = { x: Math.max(40, cx - halfW), y: Math.max(40, cy - halfH) };
+            targetQuad[1] = { x: Math.min(W - 40, cx + halfW), y: Math.max(40, cy - halfH) };
+            targetQuad[2] = { x: Math.min(W - 40, cx + halfW), y: Math.min(H - 40, cy + halfH) };
+            targetQuad[3] = { x: Math.max(40, cx - halfW), y: Math.min(H - 40, cy + halfH) };
+            hudHandsBadge.textContent = 'Hands: 1/2 · Show second hand for 4-corner warp';
+          }
+        } else {
+          state.palmHoldFrames = 0;
+          hudHandsBadge.textContent = state.mode === 'camera'
+            ? 'Hands: 0/2 · Hold both L-hands or drag corners'
+            : 'Demo Mode · Drag white corners or press Space';
+        }
+      }
+
+      var handsInstance = null;
+      var mpBusy = false;
+
+      async function initMediaPipeIfAvailable() {
+        if (handsInstance || typeof window.Hands !== 'function') return Boolean(handsInstance);
+        state.mpLoading = true;
+        try {
+          handsInstance = new window.Hands({
+            locateFile: function (file) {
+              return 'https://cdn.jsdelivr.net/npm/@mediapipe/hands/' + file;
+            }
+          });
+          handsInstance.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.65,
+            minTrackingConfidence: 0.6
+          });
+          handsInstance.onResults(onHandsResults);
+          state.mpReady = true;
+          state.mpLoading = false;
+          return true;
+        } catch (err) {
+          state.mpLoading = false;
+          return false;
+        }
+      }
+
+      async function startCameraMode() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          setStatus('Webcam API unavailable — switched to Demo', 'demo');
+          startDemoMode();
+          return;
+        }
+        setStatus('Requesting webcam permission...', '');
+        try {
+          var stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1280 }, height: { ideal: 800 }, facingMode: 'user' },
+            audio: false
+          });
+          video.srcObject = stream;
+          await video.play();
+          state.mode = 'camera';
+          startOverlay.classList.add('hidden');
+          setStatus('Webcam Live — Loading Hand AI...', 'live');
+          var ok = await initMediaPipeIfAvailable();
+          if (ok) {
+            setStatus('Live Camera + Dual-Hand AI Active', 'live');
+          } else {
+            setStatus('Camera Live (Mouse-Drag Portal Mode)', 'live');
+          }
+        } catch (err) {
+          setStatus('Camera blocked — running Interactive Demo', 'demo');
+          startDemoMode();
+        }
+      }
+
+      function startDemoMode() {
+        if (video.srcObject) {
+          video.srcObject.getTracks().forEach(function (t) { t.stop(); });
+          video.srcObject = null;
+        }
+        state.mode = 'demo';
+        startOverlay.classList.add('hidden');
+        setStatus('Interactive Studio Demo Active', 'demo');
+        hudHandsBadge.textContent = 'Demo Mode · Drag white corners or press Space';
+      }
+
+      // Main animation loop
+      var frameCounter = 0;
+      function loop(ts) {
+        var t = (ts || 0) * 0.001;
+        frameCounter++;
+
+        if (state.mode === 'camera' && video.readyState >= 2) {
+          srcCtx.save();
+          if (state.mirror) {
+            srcCtx.translate(W, 0);
+            srcCtx.scale(-1, 1);
+          }
+          srcCtx.drawImage(video, 0, 0, W, H);
+          srcCtx.restore();
+
+          if (handsInstance && state.mpReady && !mpBusy && frameCounter % 2 === 0) {
+            mpBusy = true;
+            handsInstance.send({ image: video }).then(function () {
+              mpBusy = false;
+            }).catch(function () {
+              mpBusy = false;
+            });
+          }
+        } else {
+          drawSyntheticStudioScene(t);
+          if (state.mode === 'demo' && state.draggingIdx === -1) {
+            // Subtle breathing tilt on demo quad unless user grabbed a corner
+            targetQuad[0].y = 220 + Math.sin(t * 1.1) * 18;
+            targetQuad[1].y = 245 + Math.cos(t * 1.1) * 24;
+          }
+        }
+
+        // Smooth corner interpolation
+        var alpha = state.draggingIdx !== -1 ? 0.92 : state.smoothing;
+        for (var i = 0; i < 4; i++) {
+          quad[i].x += (targetQuad[i].x - quad[i].x) * alpha;
+          quad[i].y += (targetQuad[i].y - quad[i].y) * alpha;
+        }
+
+        // Draw base frame
+        ctx.drawImage(srcCanvas, 0, 0);
+
+        // Render portal overlay
+        renderPortal(quad[0], quad[1], quad[2], quad[3], FILTROS[state.filtroIndex]);
+
+        if (frameCounter % 6 === 0) {
+          updateTelemetry();
+        }
+        window.requestAnimationFrame(loop);
+      }
+
+      // Pointer drag handlers for manual corner warping
+      function canvasPoint(evt) {
+        var rect = canvas.getBoundingClientRect();
+        var clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        var clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * W,
+          y: ((clientY - rect.top) / rect.height) * H
+        };
+      }
+
+      function startDrag(evt) {
+        var pt = canvasPoint(evt);
+        var bestIdx = -1;
+        var bestDist = 42;
+        for (var i = 0; i < 4; i++) {
+          var d = Math.hypot(quad[i].x - pt.x, quad[i].y - pt.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        if (bestIdx !== -1) {
+          state.draggingIdx = bestIdx;
+          if (state.mode === 'idle') startDemoMode();
+          evt.preventDefault();
+        }
+      }
+
+      function moveDrag(evt) {
+        if (state.draggingIdx === -1) return;
+        var pt = canvasPoint(evt);
+        targetQuad[state.draggingIdx].x = Math.min(W - 10, Math.max(10, pt.x));
+        targetQuad[state.draggingIdx].y = Math.min(H - 10, Math.max(10, pt.y));
+        evt.preventDefault();
+      }
+
+      function endDrag() {
+        state.draggingIdx = -1;
+      }
+
+      canvas.addEventListener('mousedown', startDrag);
+      window.addEventListener('mousemove', moveDrag);
+      window.addEventListener('mouseup', endDrag);
+      canvas.addEventListener('touchstart', startDrag, { passive: false });
+      window.addEventListener('touchmove', moveDrag, { passive: false });
+      window.addEventListener('touchend', endDrag);
+
+      // UI buttons & shortcuts
+      document.getElementById('btnCamera').addEventListener('click', startCameraMode);
+      document.getElementById('btnOverlayCam').addEventListener('click', startCameraMode);
+      document.getElementById('btnDemo').addEventListener('click', startDemoMode);
+      document.getElementById('btnOverlayDemo').addEventListener('click', startDemoMode);
+
+      document.getElementById('btnMirror').addEventListener('click', function () {
+        state.mirror = !state.mirror;
+        this.textContent = 'Mirror: ' + (state.mirror ? 'ON' : 'OFF');
+        this.classList.toggle('active', state.mirror);
+      });
+
+      document.getElementById('btnSnapshot').addEventListener('click', function () {
+        hudFlash.classList.add('show');
+        window.setTimeout(function () { hudFlash.classList.remove('show'); }, 180);
+        var link = document.createElement('a');
+        link.download = 'portalfx-' + FILTROS[state.filtroIndex].id + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      });
+
+      document.getElementById('chkHandles').addEventListener('change', function () {
+        state.showHandles = this.checked;
+      });
+      document.getElementById('chkPalmSwitch').addEventListener('change', function () {
+        state.palmSwitchEnabled = this.checked;
+      });
+      document.getElementById('rngDensity').addEventListener('input', function () {
+        state.density = Number(this.value);
+        document.getElementById('lblDensity').textContent = this.value;
+      });
+      document.getElementById('rngSmooth').addEventListener('input', function () {
+        state.smoothing = Number(this.value) / 100;
+        document.getElementById('lblSmooth').textContent = state.smoothing.toFixed(2);
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (e.code === 'Space' || e.code === 'ArrowRight') {
+          e.preventDefault();
+          nextFilter();
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          selectFilter(state.filtroIndex - 1);
+        }
+      });
+
+      renderFilterChips();
+      updateTelemetry();
+      window.requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
